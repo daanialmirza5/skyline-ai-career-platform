@@ -111,7 +111,7 @@ export function render(root, { go, alive, refresh }) {
           const d = r.verified - r.self;
           return `<tr><td><b>${skillName(s)}</b></td><td class="mono">${r.self}/5</td><td class="mono">${r.right}/${r.n}</td><td><b class="mono">${r.verified}/5</b> <span class="${d >= 0 ? 'delta-up' : 'delta-down'} small">${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}</span> <span class="small muted">${levelName(r.verified)}</span></td></tr>`;
         }).join('')}</tbody></table>`}
-        <div class="row" style="margin-top:24px"><a class="btn btn-primary" href="#/skyline">See my skyline in 3D <span class="arrow">→</span></a><button class="btn" id="retake" type="button">Retake check</button></div>
+        <div class="row" style="margin-top:24px"><a class="btn btn-primary" href="#skyline">See my skyline in 3D <span class="arrow">→</span></a><button class="btn" id="retake" type="button">Retake check</button></div>
       </div></div>`;
     $('#retake', root).onclick = intro;
   }

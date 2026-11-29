@@ -2,6 +2,7 @@ import { state, save, resetFrom, recordReadiness } from '../store.js';
 import { ROLES, ROLE_MAP, SKILL_MAP } from '../data.js';
 import { matchRoles, careerInsight } from '../engine.js';
 import { aiTask } from '../ai.js';
+import { compareRoles } from '../extras.js';
 import { mountOrbit } from '../scenes.js';
 import { $, $$, esc, toast, sourceBadge, thinking, tilt, lvlBar, skillName, shortName } from '../ui.js';
 
@@ -27,6 +28,7 @@ export function render(root, { go, alive, refresh }) {
         <div class="card" id="insightCard">${thinking('Reading your profile…', 'Combining engine scores with AI reasoning')}</div>
         <div id="topCards" class="stack"></div>
         <div class="card" id="detailCard"></div>
+        <div class="card" id="compareCard"></div>
         <div class="card"><div class="card-title"><h3 class="h3">All paths</h3><span class="small muted">match score</span></div>
           <div class="all-roles" id="allRoles">${matches.map((m) => {
             const r = ROLE_MAP[m.roleId];
@@ -73,6 +75,33 @@ export function render(root, { go, alive, refresh }) {
 
   $$('.role-row', root).forEach((b) => (b.onclick = () => select(b.dataset.role)));
   select(selected);
+
+  // ---- side-by-side comparison (great for "not sure yet" students) ----
+  let cmpA = matches[0].roleId, cmpB = matches[1].roleId;
+  function paintCompare() {
+    const c = compareRoles(cmpA, cmpB, p.skills || {}, p.hours || 10);
+    const opt = (sel) => ROLES.map((r) => `<option value="${r.id}" ${r.id === sel ? 'selected' : ''}>${r.name}</option>`).join('');
+    const mA = matches.find((m) => m.roleId === cmpA).pct, mB = matches.find((m) => m.roleId === cmpB).pct;
+    const win = (a, b, higher = true) => [(higher ? a > b : a < b) ? 'win' : '', (higher ? b > a : b < a) ? 'win' : ''];
+    const row = (label, a, b, w = ['', '']) => `<tr><th>${label}</th><td><b class="${w[0]}">${a}</b></td><td><b class="${w[1]}">${b}</b></td></tr>`;
+    $('#compareCard', root).innerHTML = `
+      <div class="card-title"><h3 class="h3">Compare two paths</h3><span class="small muted">at your ${p.hours} hrs/week</span></div>
+      <div class="compare-head"><select class="input" id="cmpA" aria-label="First career">${opt(cmpA)}</select><span class="vs">vs</span><select class="input" id="cmpB" aria-label="Second career">${opt(cmpB)}</select></div>
+      <div style="overflow-x:auto"><table class="compare-table"><tbody>
+        ${row('Match for you', `${mA}%`, `${mB}%`, win(mA, mB))}
+        ${row('Readiness today', `${c.A.readiness}%`, `${c.B.readiness}%`, win(c.A.readiness, c.B.readiness))}
+        ${row('Skills you already have', `${c.A.have}/${c.A.total}`, `${c.B.have}/${c.B.total}`, win(c.A.have / c.A.total, c.B.have / c.B.total))}
+        ${row('Time to job-ready', `~${c.A.weeks} wks`, `~${c.B.weeks} wks`, win(c.A.weeks, c.B.weeks, false))}
+        ${row('Market demand', c.A.role.demand, c.B.role.demand)}
+        ${row('Entry salary (indicative)', c.A.role.salary, c.B.role.salary)}
+      </tbody></table></div>
+      <p class="small" style="margin:14px 0 4px"><span class="label">Shared skills · learn once, use for both</span></p>
+      <div class="chips">${c.shared.length ? c.shared.map((s) => `<span class="chip static sm have">${shortName(s)}</span>`).join('') : '<span class="small muted">No overlap — these are very different paths.</span>'}</div>
+      <p class="small muted" style="margin:12px 0 0">Tip: start with the shared skills — they keep both doors open while you decide.</p>`;
+    $('#cmpA', root).onchange = (e) => { cmpA = e.target.value; paintCompare(); };
+    $('#cmpB', root).onchange = (e) => { cmpB = e.target.value; paintCompare(); };
+  }
+  paintCompare();
 
   function paintInsight(res) {
     const d = res.data;

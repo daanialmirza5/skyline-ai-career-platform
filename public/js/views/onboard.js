@@ -2,7 +2,7 @@ import { state, save, resetFrom } from '../store.js';
 import { SKILLS, SKILL_MAP, INTERESTS, DEGREES, YEARS, ROLES, LEVELS } from '../data.js';
 import { extractFromText } from '../engine.js';
 import { aiTask } from '../ai.js';
-import { $, $$, esc, toast, sourceBadge } from '../ui.js';
+import { $, $$, esc, toast, sourceBadge, confirmBox } from '../ui.js';
 
 const N = 5;
 const CAT_ORDER = ['Programming', 'Frontend', 'Backend', 'Databases', 'Data & AI', 'Infrastructure', 'Security', 'Mobile', 'Design', 'Tools', 'Soft skills'];
@@ -124,8 +124,8 @@ export function render(root, { go, alive }) {
   }
   function back() { if (cur === 0) readStep0(); cur = Math.max(0, cur - 1); layout(); }
 
-  function finish() {
-    if (state.roadmap && !confirm('Updating your profile will rebuild your recommendations and roadmap. Continue?')) return;
+  async function finish() {
+    if (state.roadmap && !(await confirmBox('Updating your profile rebuilds your recommendations and roadmap. Continue?', { ok: 'Rebuild' }))) return;
     draft.name = draft.name || 'Student';
     state.profile = draft;
     state.target = null;

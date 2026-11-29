@@ -4,7 +4,8 @@ import { currentLevels, analyzeGap, buildRoadmap, normalizeRoadmap, roadmapStats
 import { aiTask } from '../ai.js';
 import { mountSkyline } from '../scenes.js';
 import { towersFor } from './skyline.js';
-import { $, $$, esc, toast, sourceBadge, thinking, ring, skillName, fmtDate } from '../ui.js';
+import { $, $$, esc, toast, sourceBadge, thinking, ring, skillName, shortName, fmtDate, saveFile, copyText, inViewer } from '../ui.js';
+import { weekPlan, buildICS, roadmapMarkdown } from '../extras.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -18,7 +19,7 @@ export function render(root, { alive, refresh, openMentor }) {
       ${rm ? `<p class="lede">${esc(rm.summary)}</p>
       <div class="rm-meta">${sourceBadge(rm.source)}<span class="badge">${rm.hours} hrs / week</span><span class="badge">${roadmapStats(rm).hours} hrs planned</span><span class="badge">${rm.phases.length} phases</span><span class="badge orange">Target · ${fmtDate(rm.createdAt + rm.weeks * 7 * 864e5)}</span>${rm.replans ? `<span class="badge cobalt">Re-planned ×${rm.replans}</span>` : ''}</div>` : ''}
     </div>
-    ${rm ? `<div class="row"><button class="btn" id="tableBtn" type="button">Table view</button><button class="btn btn-ink" id="replanBtn" type="button">↻ Adapt my plan</button></div>` : ''}
+    ${rm ? `<div class="row"><button class="btn btn-primary" id="weekBtn" type="button">This week</button><button class="btn" id="tableBtn" type="button">Table view</button><button class="btn" id="exportBtn" type="button">Export</button><button class="btn btn-ink" id="replanBtn" type="button">↻ Adapt my plan</button></div>` : ''}
   </div>`;
 
   async function generate({ progressNote = '', weeks = state.profile.weeks, hours = state.profile.hours } = {}) {
@@ -31,6 +32,7 @@ export function render(root, { alive, refresh, openMentor }) {
     let rm = normalizeRoadmap(res.data, state.target, weeks);
     let source = res.source;
     if (rm.phases.length < 2) { rm = normalizeRoadmap(buildRoadmap(state.target, levels, hours, weeks), state.target, weeks); source = 'local'; }
+    if (progressNote && source === 'local') rm.summary = `Adapted to your latest progress: rebuilt from your current levels (${g.readiness}% ready) at ${hours} hrs/week. ${rm.summary}`;
     const prev = state.roadmap;
     if (prev) state.archivedDone = (state.archivedDone || 0) + roadmapStats(prev).done;
     state.baseLevels = levels;
@@ -89,6 +91,7 @@ export function render(root, { alive, refresh, openMentor }) {
     const rm = state.roadmap;
     sky?.dispose();
     root.innerHTML = `${head(rm)}
+      <div id="weekBox" class="card" style="margin-bottom:28px" hidden></div>
       <div id="tableBox" style="margin-bottom:28px" hidden>
         <table class="rm-table"><thead><tr><th>Timeline</th><th>Learning focus</th><th>Suggested activity</th><th>Milestone</th></tr></thead><tbody>
           ${rm.phases.map((p) => `<tr><td>Week${p.startWeek === p.endWeek ? '' : 's'} ${p.startWeek}${p.startWeek === p.endWeek ? '' : `–${p.endWeek}`}</td><td><b>${esc(p.title)}</b></td><td>${esc(p.activity)}</td><td>${esc(p.milestone)}</td></tr>`).join('')}
@@ -139,6 +142,13 @@ export function render(root, { alive, refresh, openMentor }) {
 
   function bind() {
     const rm = state.roadmap;
+    $('#weekBtn', root).onclick = () => {
+      const box = $('#weekBox', root);
+      box.hidden = !box.hidden;
+      $('#weekBtn', root).textContent = box.hidden ? 'This week' : 'Hide week';
+      if (!box.hidden) paintWeek();
+    };
+    $('#exportBtn', root).onclick = () => saveFile(`skyline-roadmap-${state.target}.md`, roadmapMarkdown(state), 'text/markdown');
     $('#tableBtn', root).onclick = () => { const d = $('#tableBox', root); d.hidden = !d.hidden; $('#tableBtn', root).textContent = d.hidden ? 'Table view' : 'Hide table'; };
     $('#replanBtn', root).onclick = () => {
       const st = roadmapStats(rm);
@@ -153,6 +163,20 @@ export function render(root, { alive, refresh, openMentor }) {
     };
     $$('.task input', root).forEach((inp) => inp.addEventListener('change', () => toggle(inp)));
     bindSide();
+  }
+
+  function paintWeek() {
+    const rm = state.roadmap;
+    const days = weekPlan(rm, rm.hours);
+    const todayIdx = (new Date().getDay() + 6) % 7;
+    const box = $('#weekBox', root);
+    box.innerHTML = `<div class="card-title"><div><p class="eyebrow" style="margin:0">This week · ${rm.hours} hrs</p><h3 class="h3" style="font-size:26px;margin-top:4px">Your next ${rm.hours} hours, scheduled</h3></div>
+      <div class="row">${inViewer() ? '' : '<button class="btn btn-sm btn-ink" type="button" id="icsBtn">Add to calendar (.ics)</button>'}<button class="btn btn-sm" type="button" id="copyWeek">Copy plan</button></div></div>
+      <div class="week">${days.map((d, i) => `<div class="day ${i === todayIdx ? 'today' : ''}"><h5><span>${d.name}</span><span>${d.slots.reduce((s, x) => s + x.hours, 0)}h</span></h5>
+        ${d.slots.map((s) => `<div class="slot ${s.type}"><b>${s.hours}h · ${esc(shortName(s.skill))}</b>${esc(s.title.length > 70 ? s.title.slice(0, 68) + '…' : s.title)}</div>`).join('') || '<span class="rest">Rest / review</span>'}</div>`).join('')}</div>
+      <p class="small muted" style="margin:12px 0 0">Weekdays are short evening sessions; weekends carry the longer build blocks. Tick tasks in the plan below as you finish them.</p>`;
+    $('#icsBtn', box)?.addEventListener('click', () => saveFile('skyline-this-week.ics', buildICS(days), 'text/calendar'));
+    $('#copyWeek', box).onclick = () => copyText(days.map((d) => `${d.name}: ${d.slots.map((s) => `${s.hours}h ${s.title}`).join(' | ') || 'rest'}`).join('\n'), 'Week plan copied');
   }
 
   function toggle(inp) {
@@ -185,6 +209,13 @@ export function render(root, { alive, refresh, openMentor }) {
     refreshSide();
   }
 
-  if (state.roadmap) paint(); else generate();
+  if (state.pendingReplan) {
+    const { note, hours } = state.pendingReplan;
+    const rm = state.roadmap;
+    state.pendingReplan = null; save();
+    const days = rm ? Math.max(0, Math.floor((Date.now() - rm.createdAt) / 864e5)) : 0;
+    const week = rm ? Math.min(rm.weeks, Math.floor(days / 7) + 1) : 1;
+    generate({ progressNote: note, hours: hours || state.profile.hours, weeks: rm ? Math.max(2, rm.weeks - (week - 1)) : state.profile.weeks });
+  } else if (state.roadmap) paint(); else generate();
   return () => sky?.dispose();
 }

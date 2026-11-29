@@ -3,7 +3,7 @@ import { state, save, resetAll, readiness } from './store.js';
 import { ROLE_MAP, SKILL_MAP, INTEREST_MAP } from './data.js';
 import { currentLevels, analyzeGap, roadmapStats, nextTask, mentorReply } from './engine.js';
 import { checkStatus, aiStatus, aiChat, modelLabel } from './ai.js';
-import { $, esc, md, toast } from './ui.js';
+import { $, esc, md, toast, confirmBox } from './ui.js';
 import * as home from './views/home.js';
 import * as onboard from './views/onboard.js';
 import * as discover from './views/discover.js';
@@ -13,8 +13,9 @@ import * as roadmap from './views/roadmap.js';
 import * as projects from './views/projects.js';
 import * as progress from './views/progress.js';
 import * as interview from './views/interview.js';
+import * as opportunities from './views/opportunities.js';
 
-const VIEWS = { home, onboard, discover, assess, skyline, roadmap, projects, progress, interview };
+const VIEWS = { home, onboard, discover, assess, skyline, roadmap, projects, progress, interview, opportunities };
 const STEPS = [
   { id: 'onboard', label: 'Profile' },
   { id: 'discover', label: 'Discover paths' },
@@ -24,8 +25,9 @@ const STEPS = [
   { id: 'projects', label: 'Projects' },
   { id: 'progress', label: 'Progress' },
   { id: 'interview', label: 'Interview prep' },
+  { id: 'opportunities', label: 'Opportunities' },
 ];
-const NEEDS = { discover: 'profile', assess: 'target', skyline: 'target', roadmap: 'target', projects: 'target', progress: 'target', interview: 'target' };
+const NEEDS = { discover: 'profile', assess: 'target', skyline: 'target', roadmap: 'target', projects: 'target', progress: 'target', interview: 'target', opportunities: 'target' };
 
 const isDone = (id) => ({
   onboard: !!state.profile,
@@ -36,12 +38,13 @@ const isDone = (id) => ({
   projects: Object.keys(state.built || {}).length > 0,
   progress: roadmapStats(state.roadmap).done > 0,
   interview: (state.interview?.sessions || []).length > 0,
+  opportunities: !!(state.opps?.match || state.opps?.review),
 }[id]);
 const isLocked = (id) => (NEEDS[id] === 'profile' && !state.profile) || (NEEDS[id] === 'target' && !state.target);
 
 export function go(name) {
-  if (location.hash === `#/${name}`) route();
-  else location.hash = `#/${name}`;
+  if (location.hash === `#${name}`) route();
+  else location.hash = `#${name}`;
 }
 
 export function renderRail(active) {
@@ -49,12 +52,12 @@ export function renderRail(active) {
   const r = readiness();
   const role = ROLE_MAP[state.target];
   rail.innerHTML = `
-    <a class="brand" href="#/home" aria-label="Skyline home">
+    <a class="brand" href="#home" aria-label="Skyline home">
       <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#171614"/><rect x="6.5" y="17" width="5.5" height="11" fill="#efe9de"/><rect x="14.25" y="8" width="5.5" height="20" fill="#ff5a1f"/><rect x="22" y="12.5" width="5.5" height="15.5" fill="#efe9de"/></svg>
       <span class="brand-name">Sky<em>line</em></span>
     </a>
     <ol class="nav">
-      ${STEPS.map((s, i) => `<li><a href="#/${s.id}" class="${active === s.id ? 'active' : ''} ${isDone(s.id) ? 'done' : ''} ${isLocked(s.id) ? 'locked' : ''}" ${active === s.id ? 'aria-current="page"' : ''}>
+      ${STEPS.map((s, i) => `<li><a href="#${s.id}" class="${active === s.id ? 'active' : ''} ${isDone(s.id) ? 'done' : ''} ${isLocked(s.id) ? 'locked' : ''}" ${active === s.id ? 'aria-current="page"' : ''}>
         <span class="num">${String(i + 1).padStart(2, '0')}</span><span class="lbl">${s.label}</span><span class="tick">${isDone(s.id) ? '●' : ''}</span></a></li>`).join('')}
     </ol>
     ${r != null ? `<div class="rail-meter"><div class="lbl"><span>Readiness</span><span>${esc(role?.name || '')}</span></div><div class="val">${r}%</div><div class="bar"><i style="width:${r}%"></i></div></div>` : ''}
@@ -63,8 +66,8 @@ export function renderRail(active) {
         <span class="dot"></span><span>${aiStatus.ai ? `${esc(modelLabel())} · live` : 'Local engine · offline AI'}</span></div>
       <button class="link-btn" id="resetBtn">Reset my journey</button>
     </div>`;
-  $('#resetBtn').onclick = () => {
-    if (confirm('Reset everything and start over?')) { resetAll(); toast('Fresh start ✦', 'ink'); go('home'); }
+  $('#resetBtn').onclick = async () => {
+    if (await confirmBox('Reset everything and start over?', { ok: 'Reset', danger: true })) { resetAll(); toast('Fresh start ✦', 'ink'); go('home'); }
   };
 }
 
@@ -76,7 +79,7 @@ async function route() {
   if (isLocked(name)) {
     const to = NEEDS[name] === 'profile' ? 'onboard' : state.profile ? 'discover' : 'onboard';
     toast(NEEDS[name] === 'profile' ? 'Build your profile first.' : 'Pick a target career first.', 'ink');
-    location.replace(`#/${to}`);
+    location.replace(`#${to}`);
     return;
   }
   try { cleanup?.(); } catch (e) { console.warn(e); }
@@ -96,7 +99,7 @@ async function route() {
     if (token !== navToken) { try { cleanup?.(); } catch { /* ignore */ } cleanup = null; }
   } catch (err) {
     console.error(err);
-    root.innerHTML = `<div class="empty"><h2 class="h2">Something went <em>sideways.</em></h2><p class="lede" style="margin:12px auto">${esc(err.message)}</p><a class="btn" href="#/home">Back home</a></div>`;
+    root.innerHTML = `<div class="empty"><h2 class="h2">Something went <em>sideways.</em></h2><p class="lede" style="margin:12px auto">${esc(err.message)}</p><a class="btn" href="#home">Back home</a></div>`;
   }
 }
 
@@ -200,5 +203,6 @@ export function openMentor(prompt) {
 
 /* ---------------- boot ---------------- */
 window.addEventListener('hashchange', route);
+window.addEventListener('skyline:ai-status', () => renderRail(document.body.dataset.view));
 initMentor();
 checkStatus().finally(route);

@@ -316,8 +316,8 @@ export function mountSkyline(el, towers, opts = {}) {
    ========================================================= */
 export function mountOrbit(el, matches, roleMap, { onPick } = {}) {
   const st = createStage(el, {
-    cam: [0, 10.5, 17], fov: 34, lookY: 0, labels: true, shadowExtent: 14, groundY: -2.4,
-    controls: { autoRotate: false, minDistance: 11, maxDistance: 26, minPolarAngle: 0.5, maxPolarAngle: 1.35 },
+    cam: [0, 12, 19.5], fov: 34, lookY: 0, labels: true, shadowExtent: 14, groundY: -2.4,
+    controls: { autoRotate: false, minDistance: 11, maxDistance: 30, minPolarAngle: 0.5, maxPolarAngle: 1.35 },
   });
   if (!st) return { select() {}, dispose() {} };
 
@@ -334,7 +334,7 @@ export function mountOrbit(el, matches, roleMap, { onPick } = {}) {
   const pickables = [];
   const bodies = matches.map((m, i) => {
     const role = roleMap[m.roleId];
-    const radius = 2.7 + i * 0.6;
+    const radius = 2.5 + i * 0.52;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.012, 6, 160), new THREE.MeshBasicMaterial({ color: C.ink, transparent: true, opacity: i < 3 ? 0.45 : 0.16 }));
     ring.rotation.x = Math.PI / 2;
     st.scene.add(ring);

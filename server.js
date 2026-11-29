@@ -15,7 +15,12 @@ app.post("/api/ai", handleAI);
 app.post("/api/chat", handleChat);
 app.use(express.static(path.join(here, "public"), { extensions: ["html"] }));
 
-app.listen(PORT, () => {
-  console.log(`\n  Skyline running → http://localhost:${PORT}`);
-  console.log(aiEnabled() ? `  AI: Claude (${MODEL}) connected\n` : "  AI: no ANTHROPIC_API_KEY found — running on the local engine\n");
-});
+// On Vercel the exported app runs as a serverless function (static files come from /public via the CDN).
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`\n  Skyline running → http://localhost:${PORT}`);
+    console.log(aiEnabled() ? `  AI: Claude (${MODEL}) connected\n` : "  AI: no ANTHROPIC_API_KEY found — running on the local engine\n");
+  });
+}
+
+export default app;

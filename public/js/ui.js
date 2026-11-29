@@ -94,3 +94,48 @@ export function sparkline(points, w = 600, h = 180) {
 }
 
 export const fmtDate = (d) => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+// Running inside a claude.ai artifact viewer?
+export const inViewer = () => !!window.claude?.use;
+
+/** In-page confirmation (native confirm() is unavailable inside artifact viewers). */
+export function confirmBox(message, { ok = 'Continue', cancel = 'Cancel', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'modal-wrap';
+    wrap.innerHTML = `<div class="modal card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+      <p class="h3" id="mTitle" style="font-size:26px">${message}</p>
+      <div class="row" style="justify-content:flex-end;margin-top:22px"><button class="btn btn-sm" type="button" data-v="0">${cancel}</button><button class="btn btn-sm ${danger ? 'btn-ink' : 'btn-primary'}" type="button" data-v="1">${ok}</button></div></div>`;
+    document.body.appendChild(wrap);
+    const done = (v) => { wrap.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); };
+    document.addEventListener('keydown', onKey);
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) done(false); const b = e.target.closest('[data-v]'); if (b) done(b.dataset.v === '1'); });
+    wrap.querySelector('[data-v="1"]').focus();
+  });
+}
+
+/** Save a generated file: claude.ai "downloads" capability when framed, a normal download otherwise. */
+export async function saveFile(filename, data, mime = 'application/octet-stream') {
+  try {
+    const dl = inViewer() ? await window.claude.use('downloads') : null;
+    if (dl) { await dl.save({ filename, data }); toast(`Saved <b>${esc(filename)}</b>`, 'ink'); return true; }
+  } catch (e) {
+    if (e?.code === 'declined') return false;
+    if (e?.code === 'rejected_extension') { toast('This file type cannot be saved here.', 'orange'); return false; }
+  }
+  try {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: filename });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast(`Downloaded <b>${esc(filename)}</b>`, 'ink');
+    return true;
+  } catch { toast('Download is not available in this view.', 'orange'); return false; }
+}
+
+export async function copyText(text, label = 'Copied') {
+  try { await navigator.clipboard.writeText(text); toast(label, 'ink'); }
+  catch { toast('Copy blocked here — select the text and copy it manually.', 'orange'); }
+}

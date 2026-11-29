@@ -37,7 +37,7 @@ export function render(root, { alive }) {
             <div class="gap-track"><span class="need" style="width:${(r.need / 5) * 100}%"></span><span class="have" style="width:${(r.have / 5) * 100}%"></span></div></div>`).join('') : '<p class="muted">Every requirement met. Time to prove it with projects.</p>'}</div>
           ${g.met.length ? `<p class="small muted" style="margin:14px 0 0">Already met: ${g.met.map((r) => esc(r.name)).join(', ')}</p>` : ''}
         </div>
-        <a class="btn btn-ink" href="#/roadmap" style="justify-self:start">${state.roadmap ? 'Open my roadmap' : 'Generate my roadmap'} <span class="arrow">→</span></a>
+        <a class="btn btn-ink" href="#roadmap" style="justify-self:start">${state.roadmap ? 'Open my roadmap' : 'Generate my roadmap'} <span class="arrow">→</span></a>
       </aside>
     </div>`;
 

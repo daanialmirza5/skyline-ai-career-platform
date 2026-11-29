@@ -19,10 +19,16 @@ Before you record:
 | 2:30 | **Generate my roadmap** | "Claude builds a plan that fits exactly 10 hours a week for 12 weeks: phases, concrete tasks, milestones and free resources." |
 | 2:50 | Click **Table view**, then tick 2–3 tasks and watch the mini skyline | "Here it is in the format from the problem statement. When I complete a task, Python grows live in 3D and readiness goes up." |
 | 3:10 | Drag the **What if?** slider, then show **Adapt my plan** | "If life gets busy, the plan adapts: change your weekly hours or hit Adapt, and Claude re-plans the remaining weeks from your real progress." |
-| 3:25 | **Projects** → **Mark as built** | "Projects are designed around your gaps. Building one raises your skills too." |
-| 3:35 | **Progress** dashboard | "Readiness over time, skill growth, streaks, XP and milestones in one place." |
-| 3:45 | **Interview prep**: answer, then **Get feedback** | "An AI interviewer asks role-specific questions, scores you out of 10 and shows what a strong answer sounds like." |
-| 3:55 | **Ask mentor** → "What should I do today?" | "And a mentor that knows your whole journey. From career confusion to a clear next step." |
+| 3:20 | Click **This week** | "Skyline even schedules the next 10 hours across the week, and you can drop it straight into your calendar." |
+| 3:30 | **Projects** → **Mark as built** | "Projects are designed around your gaps. Building one raises your skills too." |
+| 3:40 | **Progress**: scroll to the **weekly check-in**, pick "Too hard", submit | "Every week the student checks in: hours studied, how it felt, what's blocking them. Claude adapts the plan to that." |
+| 3:55 | Show **Achievements** and the **Skyline card** | "Achievements keep motivation up, and the Skyline card is a shareable image for LinkedIn." |
+| 4:05 | **Interview prep**: answer, then **Get feedback** | "An AI interviewer asks role-specific questions, scores you out of 10 and shows a model answer." |
+| 4:20 | **Opportunities** → **Load a sample post** → **Check my match**, then **Add missing skills to my roadmap** | "Paste any real job post and see exactly how you match. The missing skills go into the roadmap in one click." |
+| 4:35 | **Resume review** tab | "Claude reviews your resume like a recruiter: a score, missing keywords and rewritten bullets." |
+| 4:45 | **Ask mentor** → "What should I do today?" | "And a mentor that knows your whole journey. From career confusion to a job application." |
+
+> No API key? Record using the **claude.ai build** link (open it, click Share if needed). The AI runs through your Claude account and the badges show **Claude**.
 
 Points worth saying out loud for the judges:
 - *Hybrid AI:* explainable scores ground Claude's reasoning, structured outputs keep responses valid, and an offline engine means the app never breaks.

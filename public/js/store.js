@@ -47,7 +47,7 @@ export function resetFrom(step) {
   const order = ['profile', 'target', 'assessment', 'roadmap'];
   const i = order.indexOf(step);
   if (i <= 0) { state.matches = null; state.careerAI = null; }
-  if (i <= 1) { state.assessment = null; state.baseLevels = null; state.gapAI = null; }
+  if (i <= 1) { state.assessment = null; state.baseLevels = null; state.gapAI = null; state.opps = null; }
   if (i <= 2) { state.roadmap = null; state.projectsAI = null; }
 }
 

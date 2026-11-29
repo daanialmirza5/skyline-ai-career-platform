@@ -311,7 +311,7 @@ export function gradeAnswer(q, answer) {
 }
 
 /* ---------- 8. Resume extraction (offline) ---------- */
-const SYN = {
+export const SYN = {
   python: ['python'], js: ['javascript', ' js ', 'es6'], typescript: ['typescript'], react: ['react'], node: ['node', 'express'],
   sql: ['sql', 'mysql', 'postgres', 'database', 'mongodb'], html_css: ['html', 'css', 'tailwind', 'bootstrap'], git: ['git'],
   dsa: ['dsa', 'data structures', 'algorithm', 'leetcode', 'competitive programming', 'codeforces', 'codechef'],

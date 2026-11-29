@@ -21,7 +21,7 @@ export function render(root, { go }) {
     <div class="home-canvas" id="heroCanvas" aria-hidden="true"></div>
     <div class="home-copy">
       <div class="home-top">
-        <a class="brand" href="#/home" aria-label="Skyline">
+        <a class="brand" href="#home" aria-label="Skyline">
           <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#171614"/><rect x="6.5" y="17" width="5.5" height="11" fill="#efe9de"/><rect x="14.25" y="8" width="5.5" height="20" fill="#ff5a1f"/><rect x="22" y="12.5" width="5.5" height="15.5" fill="#efe9de"/></svg>
           <span class="brand-name">Sky<em>line</em></span>
         </a>
@@ -32,10 +32,10 @@ export function render(root, { go }) {
         <h1 class="display">Build your<br/>career <em>skyline.</em></h1>
         <p class="lede">Tell Skyline where you are today. It maps the skills you have, the ones your dream tech role needs, and builds a week-by-week plan to close the gap — then grows with you as you learn.</p>
         <div class="cta-row">
-          <a class="btn btn-primary" href="#/onboard">Start mapping <span class="arrow">→</span></a>
+          <a class="btn btn-primary" href="#onboard">Start mapping <span class="arrow">→</span></a>
           <button class="btn" id="demoBtn" type="button">Try a demo student</button>
         </div>
-        ${p ? `<a class="continue-link" href="#/${state.roadmap ? 'progress' : state.target ? 'skyline' : 'discover'}">Continue as ${esc(p.name || 'you')} →</a>` : ''}
+        ${p ? `<a class="continue-link" href="#${state.roadmap ? 'progress' : state.target ? 'skyline' : 'discover'}">Continue as ${esc(p.name || 'you')} →</a>` : ''}
       </div>
       <ol class="home-steps">
         <li><b>01</b><span>Discover paths</span></li>
