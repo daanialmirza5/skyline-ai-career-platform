@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Syntax check
+        run: find server.js lib public/js scripts \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+
+      - name: Build single-file artifact
+        run: npm run build:artifact
+
+      - name: Smoke test the server (local engine, no API key)
+        run: |
+          PORT=3000 node server.js &
+          for i in $(seq 1 20); do
+            curl -fsS http://localhost:3000/api/status && break
+            sleep 0.5
+          done
+          curl -fsS http://localhost:3000/ | grep -q "Skyline"
