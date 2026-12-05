@@ -1,0 +1,24 @@
+{
+  "name": "skyline-campus",
+  "version": "1.0.0",
+  "description": "Skyline Campus: an agentic, evidence-first placement intelligence platform. Verified skill graph, mock drives, gap-bridging learning paths, versioned eligibility, drive orchestration, fairness checks and a tamper-evident audit trail, isolated per college.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server.js",
+    "seed": "node --disable-warning=ExperimentalWarning scripts/seed.js --reset",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/unit.test.mjs",
+    "test:api": "node tests/api.smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "neo4j-driver": "^5.28.1"
+  }
+}
