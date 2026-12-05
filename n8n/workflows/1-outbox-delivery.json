@@ -1,0 +1,61 @@
+{
+  "id": "skyCampusOutbox01",
+  "name": "Skyline Campus · Outbox delivery",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000001",
+      "name": "Outbox webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "5d6f0b7e-6a7a-4d55-9b0e-0b4c7e1a0001",
+      "parameters": { "httpMethod": "POST", "path": "skyline-outbox", "responseMode": "responseNode", "options": {} }
+    },
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000002",
+      "name": "Verify secret & build email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0],
+      "parameters": {
+        "jsCode": "// Reject calls that do not carry the shared secret configured in docker-compose (.env N8N_SHARED_SECRET).\nconst req = $input.first().json;\nconst got = req.headers?.['x-skyline-secret'];\nif (!$env.SKYLINE_SHARED_SECRET || got !== $env.SKYLINE_SHARED_SECRET) {\n  throw new Error('Unauthorized: bad X-Skyline-Secret');\n}\nconst m = req.body;\nreturn [{ json: {\n  outboxId: m.outboxId,\n  tenant: m.tenant,\n  kind: m.kind,\n  to: m.to,\n  toName: m.name,\n  subject: m.subject,\n  body: m.body,\n  replyHook: m.replyHook,\n  receivedAt: new Date().toISOString()\n} }];"
+      }
+    },
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000003",
+      "name": "Send email (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [480, 0],
+      "disabled": true,
+      "notes": "Enable this node after adding SMTP / Gmail credentials. While disabled, items pass straight through so the flow can be demonstrated end to end.",
+      "parameters": {
+        "fromEmail": "placements@your-college.edu",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000004",
+      "name": "Acknowledge to Skyline",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ accepted: true, outboxId: $json.outboxId, kind: $json.kind, deliveredBy: 'n8n', at: $now.toISO() }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Outbox webhook": { "main": [[{ "node": "Verify secret & build email", "type": "main", "index": 0 }]] },
+    "Verify secret & build email": { "main": [[{ "node": "Send email (SMTP)", "type": "main", "index": 0 }]] },
+    "Send email (SMTP)": { "main": [[{ "node": "Acknowledge to Skyline", "type": "main", "index": 0 }]] }
+  }
+}

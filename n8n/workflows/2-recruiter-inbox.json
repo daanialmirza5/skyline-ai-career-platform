@@ -1,0 +1,68 @@
+{
+  "id": "skyCampusInbox002",
+  "name": "Skyline Campus · Recruiter inbox → drive proposal",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "c2f1a7d0-0000-4000-8000-000000000001",
+      "name": "T&P inbox (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [0, -120],
+      "disabled": true,
+      "notes": "Enable after adding the T&P mailbox IMAP credentials. Every new recruiter email is forwarded to Skyline's drive-scheduler agent.",
+      "parameters": { "postProcessAction": "read", "options": {} }
+    },
+    {
+      "id": "c2f1a7d0-0000-4000-8000-000000000002",
+      "name": "Map email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, -120],
+      "parameters": {
+        "jsCode": "return $input.all().map((i) => ({ json: { body: { tenant: 't_horizon', text: `From: ${i.json.from}\\nSubject: ${i.json.subject}\\n\\n${i.json.textPlain || i.json.text || ''}` } } }));"
+      }
+    },
+    {
+      "id": "c2f1a7d0-0000-4000-8000-000000000003",
+      "name": "Forwarded email (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 120],
+      "webhookId": "5d6f0b7e-6a7a-4d55-9b0e-0b4c7e1a0002",
+      "parameters": { "httpMethod": "POST", "path": "skyline-inbound", "responseMode": "responseNode", "options": {} }
+    },
+    {
+      "id": "c2f1a7d0-0000-4000-8000-000000000004",
+      "name": "Skyline drive-scheduler agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SKYLINE_APP_URL }}/api/hooks/n8n/inbound-email",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-Skyline-Secret", "value": "={{ $env.SKYLINE_SHARED_SECRET }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tenant: $json.body.tenant || 't_horizon', text: $json.body.text }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "c2f1a7d0-0000-4000-8000-000000000005",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 0],
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {} }
+    }
+  ],
+  "connections": {
+    "T&P inbox (IMAP)": { "main": [[{ "node": "Map email", "type": "main", "index": 0 }]] },
+    "Map email": { "main": [[{ "node": "Skyline drive-scheduler agent", "type": "main", "index": 0 }]] },
+    "Forwarded email (webhook)": { "main": [[{ "node": "Skyline drive-scheduler agent", "type": "main", "index": 0 }]] },
+    "Skyline drive-scheduler agent": { "main": [[{ "node": "Respond", "type": "main", "index": 0 }]] }
+  }
+}
