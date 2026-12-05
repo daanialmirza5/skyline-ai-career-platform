@@ -22,7 +22,7 @@ export function render(root, { alive }) {
           <div><p class="eyebrow">Step 04 · Skill gap</p><h1 class="h2">Your skyline vs. <em>${esc(role.name)}</em></h1></div>
           <span class="badge">${g.met.length}/${g.rows.length} requirements met</span>
         </div>
-        <div id="sky" style="position:absolute;inset:0"></div>
+        <div id="sky" class="stage-canvas"></div>
         <div class="stage-legend"><span><i class="sw cobalt"></i>Your level</span><span><i class="sw ink"></i>Requirement met</span><span><i class="sw ghost"></i>Level the role needs</span></div>
         <div class="stage-tip">drag to orbit · scroll to zoom</div>
       </section>

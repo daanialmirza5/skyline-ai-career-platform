@@ -337,6 +337,7 @@ input[type='range'] { width: 100%; accent-color: var(--orange); height: 28px; }
 /* ---------- SKYLINE ---------- */
 .skyline-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; height: calc(100vh - 72px); min-height: 600px; }
 .skyline-stage { position: relative; border: 1.5px solid var(--ink); border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #f4efe6 0%, #ebe3d4 100%); box-shadow: var(--extrude); }
+.stage-canvas { position: absolute; inset: 0; }
 .stage-hud { position: absolute; z-index: 3; left: 22px; top: 18px; right: 22px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; }
 .stage-hud .h2 { font-size: clamp(30px, 3.2vw, 48px); }
 .stage-legend { position: absolute; z-index: 3; left: 22px; bottom: 18px; display: flex; gap: 16px; flex-wrap: wrap; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); pointer-events: none; }
@@ -629,6 +630,13 @@ body[data-view='home'] .mentor-fab { display: none; }
   .match-row .lvl-bar { display: none; }
   .compare-table th { width: 40%; }
   .role-row .bar { display: none; }
+  .skyline-stage { height: 580px; min-height: 0; }
+  .stage-canvas { inset: 150px 0 64px; }
+  .stage-hud { flex-direction: column; gap: 8px; left: 18px; right: 18px; }
+  .stage-legend { left: 18px; right: 18px; bottom: 16px; gap: 8px 14px; font-size: 10.5px; }
+  .stage-tip { display: none; }
+  .tower-label { font-size: 9.5px; padding: 2px 6px; }
+  .tower-label .lv { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

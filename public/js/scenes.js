@@ -86,6 +86,11 @@ function createStage(el, opts = {}) {
     renderer.domElement.style.height = '100%';
     labels?.setSize(w, h);
     camera.aspect = w / h;
+    // Portrait containers: widen the vertical FOV so the horizontal view stays the same and the scene still fits.
+    const baseFov = opts.fov || 32;
+    camera.fov = camera.aspect < 1 && w < 640
+      ? Math.min(75, (2 * Math.atan(Math.tan((baseFov * Math.PI) / 360) / camera.aspect) * 180) / Math.PI)
+      : baseFov;
     camera.updateProjectionMatrix();
   };
   const ro = new ResizeObserver(resize);
