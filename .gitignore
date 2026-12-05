@@ -1,7 +1,18 @@
+# Dependencies
 node_modules/
+
+# Build output
+dist/
+
+# Environment & secrets
 .env
-.vercel
+.env.*
+!.env.example
+
+# Deployment
+.vercel/
+
+# Logs & OS files
 *.log
 .DS_Store
-dist/
-.vercel
+Thumbs.db
