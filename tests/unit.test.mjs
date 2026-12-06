@@ -99,6 +99,32 @@ test('sandbox grades code and blocks escapes', async () => {
   assert.equal(evil.passed, 0);
 });
 
+test('verifiable credential: Ed25519 eddsa-jcs-2022 issue, verify, tamper-detect', async () => {
+  const { addEvidence, recompute } = await import('../src/skills.js');
+  const vc = await import('../src/credentials.js');
+  run("INSERT INTO tenants (id, name, config) VALUES ('tC', 'Cred College', '{}')");
+  run("INSERT INTO users (id, tenant_id, role, name, email) VALUES ('sC', 'tC', 'student', 'Asha', 'asha@c.example')");
+  addEvidence('tC', 'sC', { skill_id: 'python', kind: 'proveit', score: 0.9, level: 3, source: 'Prove-it · repo', ref: 'p1' });
+  recompute('tC', 'sC');
+  const cred = vc.issue('tC', 'sC', 'python');
+  assert.deepEqual(cred.type, ['VerifiableCredential', 'OpenBadgeCredential']);
+  assert.equal(cred.proof.cryptosuite, 'eddsa-jcs-2022');
+  assert.equal(vc.verifyCredential(cred).valid, true);
+  const forged = JSON.parse(JSON.stringify(cred)); forged.credentialSubject.achievement.name = 'Rust';
+  assert.equal(vc.verifyCredential(forged).valid, false);
+  assert.throws(() => vc.issue('tC', 'sC', 'java'));
+  assert.match(vc.issuerProfile('tC').verificationMethod[0].publicKeyMultibase, /^z6Mk/);
+});
+
+test('passwords: scrypt hash + verify + policy', async () => {
+  const { hashPassword, verifyPassword, passwordProblem } = await import('../src/auth.js');
+  const h = hashPassword('Campus2027');
+  assert.ok(verifyPassword('Campus2027', h));
+  assert.ok(!verifyPassword('campus2027', h));
+  assert.ok(passwordProblem('short1'));
+  assert.equal(passwordProblem('LongEnough9'), null);
+});
+
 test('tenant isolation in the data layer', () => {
   run("INSERT INTO tenants (id, name) VALUES ('tB', 'B')");
   run("INSERT INTO users (id, tenant_id, role, name) VALUES ('sB', 'tB', 'student', 'Other college student')");
