@@ -51,7 +51,7 @@ export async function profile(root, ctx) {
             <button class="btn btn-sm" type="submit">Add evidence</button>
           </form>
         </section>
-        ${p.latestReport ? `<section class="card ink"><p class="eyebrow">Latest mock drive · ${esc(p.latestReport.roleName)}</p><div class="row"><span style="font-family:var(--serif);font-size:56px;line-height:1">${p.latestReport.overall}%</span><span class="small">${esc(p.latestReport.summary)}</span></div><a class="btn btn-primary btn-sm" href="#/s/learning" style="margin-top:12px">Open learning path →</a></section>`
+        ${p.latestReport ? `<section class="card ink"><p class="eyebrow">Latest mock drive · ${esc(p.latestReport.roleName)}</p><div class="row"><span style="font-weight:800;letter-spacing:-.03em;font-size:56px;line-height:1">${p.latestReport.overall}%</span><span class="small">${esc(p.latestReport.summary)}</span></div><a class="btn btn-primary btn-sm" href="#/s/learning" style="margin-top:12px">Open learning path →</a></section>`
           : `<section class="card orange"><p class="eyebrow">Next step</p><h3 class="h3">Take your first Mock Drive</h3><p class="small">Aptitude, machine test and interview, with a report on exactly where you lost marks.</p><a class="btn btn-ink btn-sm" href="#/s/mock">Start mock drive →</a></section>`}
         ${repoSkills.length ? `<section class="card"><p class="eyebrow">Ready to verify</p><p class="small">${repoSkills.length} skill(s) have GitHub evidence. A Prove-it check on your own code can verify them.</p><a class="btn btn-sm" href="#/s/proveit">Prove it →</a></section>` : ''}
       </aside>
@@ -59,7 +59,7 @@ export async function profile(root, ctx) {
 
   const towers = p.readiness.rows.map((r) => ({ id: r.skill, name: r.name, short: short(r.name), have: Math.round(r.have * (r.credit || 0) * 10) / 10, need: r.need }));
   if (towers.length) { const sky = mountSkyline($('#sky', root), towers); ctx.onLeave(() => sky.dispose()); }
-  api('/api/me/graph', { quiet: true }).then((g) => { if (!ctx.alive()) return; $('#graph', root).innerHTML = g.nodes.length > 1 ? evidenceGraph(g) : '<p class="muted">Your graph appears once you add evidence.</p>'; $('#gEngine', root).textContent = g.engine === 'neo4j' ? 'served from Neo4j' : 'SQL graph'; }).catch(() => {});
+  api('/api/me/graph', { quiet: true }).then((g) => { if (!ctx.alive()) return; if (!$('#graph', root)) return; $('#graph', root).innerHTML = g.nodes.length > 1 ? evidenceGraph(g) : '<p class="muted">Your graph appears once you add evidence.</p>'; $('#gEngine', root).textContent = g.engine === 'neo4j' ? 'served from Neo4j' : 'SQL graph'; }).catch(() => {});
 
   $('#target', root).onchange = async (e) => { await api('/api/me/target', { method: 'POST', body: { roleId: e.target.value } }); toast('Target role updated', 'ink'); ctx.go('#/s/profile'); };
   $('#ghGo', root).onclick = async (e) => {
@@ -118,6 +118,62 @@ async function skillCheck(skill, ctx) {
   };
 }
 
+/* ===================== Target companies ===================== */
+export async function companies(root, ctx) {
+  const d = await api('/api/me/companies');
+  if (!ctx.alive()) return;
+  root.innerHTML = `${head('Best-fit target companies', 'Where you fit <em>today.</em>', `Ranked by how much of each company's real demand you have already proven, using campus drives and recent job posts. Each card shows the exact gap to close for that company.`, `<span class="badge cobalt">Target: ${esc(d.target || '—')}</span>`)}
+    <div class="grid-2">${d.companies.map((c, i) => `<section class="card company">
+      <div class="card-title" style="margin:0"><div><p class="eyebrow" style="margin:0">#${i + 1} · ${c.sources.map(esc).join(' + ')}</p><h3 class="h3" style="font-size:22px">${esc(c.company)}</h3><span class="small muted">${c.roles.map(esc).join(' · ')}</span></div>
+        <div style="text-align:right"><div class="stat-big">${c.match}<small style="font-size:16px;color:var(--muted)">%</small></div><span class="small muted">proven match</span></div></div>
+      <div class="bar"><i style="width:${c.match}%"></i></div>
+      ${c.drive ? `<p class="notice small" style="margin:0">Campus drive on <b>${fmtDay(c.drive.date)}</b>${c.drive.ctc ? ` · ${c.drive.ctc} LPA` : ''} · <a href="#/s/drives">check eligibility →</a></p>` : ''}
+      ${c.have.length ? `<div><p class="label" style="margin:0 0 6px">Already proven</p><div class="chips">${c.have.slice(0, 6).map((h) => `<span class="chip static sm" style="background:var(--green-soft);color:#047857;border-color:#a7f3d0">${esc(h)}</span>`).join('')}</div></div>` : ''}
+      <div><p class="label" style="margin:0 0 6px">Gap to close for ${esc(c.company)}</p>
+        <div class="stack" style="gap:6px">${c.gap.map((g) => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small"><b>${esc(g.name)}</b> <span class="muted">· asked in ${g.share}% of their demand</span></span><span class="row" style="flex-wrap:nowrap;gap:6px">${stateChip(g.state)}<button class="btn btn-sm" data-check="${esc(g.skill)}">Prove it</button></span></div>`).join('') || '<span class="small muted">No gap — apply with confidence.</span>'}</div></div>
+    </section>`).join('')}</div>`;
+  $$('[data-check]', root).forEach((b) => b.onclick = () => skillCheck(b.dataset.check, ctx));
+}
+
+/* ===================== Verifiable credentials ===================== */
+export async function credentials(root, ctx) {
+  const [p, issued] = await Promise.all([api('/api/me/profile'), api('/api/me/credentials')]);
+  if (!ctx.alive()) return;
+  const verified = p.skills.filter((s) => s.state === 'verified');
+  root.innerHTML = `${head('Portable credentials', 'Take your proof <em>anywhere.</em>', 'Every verified skill can be issued as a signed digital credential (Open Badges 3.0 / W3C Verifiable Credentials 2.0, Ed25519 eddsa-jcs-2022). Anyone can verify it against your college’s public key — no login, no phone call.')}
+    <div class="split"><div class="stack">
+      <section class="card"><div class="card-title"><h3 class="h3">Verified skills you can issue</h3><span class="small muted">${verified.length} verified</span></div>
+        <div class="stack" style="gap:8px">${verified.map((s) => `<div class="skill-row" style="cursor:default"><span><b>${esc(s.name)}</b><small>${esc(s.reason)}</small></span><span class="conf">valid until ${fmtDate(s.expires_at)}</span><button class="btn btn-primary btn-sm" data-issue="${esc(s.skill)}">Issue credential</button></div>`).join('') || '<p class="muted small">No verified skills yet. Pass a Prove-it check or a skill check (≥70%) first.</p>'}</div></section>
+      <section class="card"><h3 class="h3" style="margin-bottom:10px">Issued credentials</h3>
+        ${issued.length ? `<table class="results-table"><thead><tr><th>Skill</th><th>Issued</th><th></th></tr></thead><tbody>${issued.map((c) => `<tr><td><b>${esc(c.skillName)}</b></td><td class="small">${fmtDate(c.issued_at)}</td><td style="text-align:right"><button class="btn btn-sm" data-dl="${c.id}">Download</button> <button class="btn btn-sm" data-verify="${c.id}">Verify</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Nothing issued yet.</p>'}
+        <div id="vcOut"></div></section>
+    </div>
+    <aside class="stack sticky">
+      <section class="card ink"><p class="eyebrow">How verification works</p><ol class="small" style="padding-left:18px;margin:0;display:grid;gap:6px"><li>The credential is canonicalised (JCS) and hashed with SHA-256.</li><li>Your college signs the hash with its Ed25519 private key.</li><li>A verifier fetches the public key from <code style="background:rgba(255,255,255,.15);border-color:transparent;color:#fff">/issuers/&lt;college&gt;</code> and checks the signature, expiry and revocation.</li></ol></section>
+      <form class="card" id="verifyForm"><h3 class="h3" style="margin-bottom:8px">Verify any credential</h3><textarea class="input" name="json" placeholder="Paste a credential JSON" style="min-height:140px;font-family:var(--mono);font-size:12px"></textarea><button class="btn btn-sm" style="margin-top:10px">Verify signature</button><div id="vfOut" style="margin-top:10px"></div></form>
+    </aside></div>`;
+  const showVerdict = (el, v) => { el.innerHTML = `<div class="notice" style="margin-top:12px;${v.valid ? 'background:#ecfdf5;border-color:#a7f3d0;color:#065f46' : 'background:#fff1f2;border-color:#fecdd3;color:#9f1239'}"><b>${v.valid ? '✓ Valid credential' : '✗ Not valid'}</b> — signature ${esc(v.signature || 'n/a')}${v.issuer ? ` · issuer ${esc(v.issuer)}` : ''}${v.skill ? ` · ${esc(v.skill)}` : ''}${v.expired ? ' · expired' : ''}${v.reason ? ` · ${esc(v.reason)}` : ''}</div>`; };
+  $$('[data-issue]', root).forEach((b) => b.onclick = async () => {
+    busy(b, true, 'Signing…');
+    const cred = await api('/api/me/credentials', { method: 'POST', body: { skill: b.dataset.issue } }).finally(() => busy(b, false));
+    toast('Credential issued and signed', 'ink');
+    download(`credential-${b.dataset.issue}.json`, JSON.stringify(cred, null, 2));
+    ctx.go('#/s/credentials');
+  });
+  $$('[data-dl]', root).forEach((b) => b.onclick = async () => { const c = await api(`/api/me/credentials/${b.dataset.dl}`); download(`credential-${b.dataset.dl}.json`, JSON.stringify(c, null, 2)); });
+  $$('[data-verify]', root).forEach((b) => b.onclick = async () => {
+    const c = await api(`/api/me/credentials/${b.dataset.verify}`);
+    const v = await api('/api/public/verify-credential', { method: 'POST', body: { credential: c } });
+    showVerdict($('#vcOut', root), v);
+    $('#vcOut', root).insertAdjacentHTML('beforeend', `<pre class="json" style="margin-top:10px">${esc(JSON.stringify(c, null, 2))}</pre>`);
+  });
+  $('#verifyForm', root).onsubmit = async (e) => {
+    e.preventDefault();
+    let cred; try { cred = JSON.parse(e.target.json.value); } catch { return toast('That is not valid JSON', 'orange'); }
+    showVerdict($('#vfOut', root), await api('/api/public/verify-credential', { method: 'POST', body: { credential: cred } }));
+  };
+}
+
 /* ===================== 2. Prove-it ===================== */
 export async function proveit(root, ctx) {
   const p = await api('/api/me/profile');
@@ -136,7 +192,7 @@ export async function proveit(root, ctx) {
     box.innerHTML = `<section class="card" style="margin-top:24px">
       <div class="card-title"><div><p class="eyebrow">Challenge · ${esc(SKILL_MAP[ch.skill]?.name)} · ${ch.timeLimitMin} min</p><h3 class="h3">${esc(ch.fn)}() in ${esc(ch.file)}</h3></div>${safeUrl(ch.url) ? `<a class="btn btn-sm" href="${esc(ch.url)}" target="_blank" rel="noopener">Open file ↗</a>` : ''}</div>
       <div class="grid-2"><div><label class="label">Original (from ${esc(ch.repo)})</label><pre class="snippet">${esc(ch.snippet)}</pre></div>
-      <div><label class="label">Commit-history coherence</label><div class="card flat" style="padding:14px"><b style="font-family:var(--serif);font-size:34px">${Math.round(coh.score * 100)}%</b><ul class="list-plain small">${coh.signals.map((s) => `<li>· ${esc(s)}</li>`).join('')}</ul></div></div></div>
+      <div><label class="label">Commit-history coherence</label><div class="card flat" style="padding:14px"><b style="font-weight:800;letter-spacing:-.03em;font-size:34px">${Math.round(coh.score * 100)}%</b><ul class="list-plain small">${coh.signals.map((s) => `<li>· ${esc(s)}</li>`).join('')}</ul></div></div></div>
       <p class="notice" style="margin:16px 0"><b>Task:</b> ${esc(ch.task)}</p>
       <form id="pvForm" class="stack">
         <textarea class="code" name="code" spellcheck="false">${esc(ch.snippet)}</textarea>
@@ -259,7 +315,7 @@ function interviewRound(root, ctx, a) {
 function report(root, r) {
   const [apt, mach, intv] = r.rounds;
   root.innerHTML = `${head(`Personal report · ${esc(r.roleName)}`, `${r.overall}% <em>overall.</em>`, esc(r.summary), `<a class="btn btn-primary" href="#/s/learning">Open my learning path →</a>`)}
-    <div class="grid-3">${r.rounds.map((x) => `<div class="card"><p class="eyebrow">${esc(x.label)}</p><span style="font-family:var(--serif);font-size:58px;line-height:1">${x.score}<small class="mono" style="font-size:14px">/${x.max}</small></span>${x.source ? `<div style="margin-top:6px">${sourceBadge(x.source)}</div>` : ''}</div>`).join('')}</div>
+    <div class="grid-3">${r.rounds.map((x) => `<div class="card"><p class="eyebrow">${esc(x.label)}</p><span style="font-weight:800;letter-spacing:-.03em;font-size:58px;line-height:1">${x.score}<small class="mono" style="font-size:14px">/${x.max}</small></span>${x.source ? `<div style="margin-top:6px">${sourceBadge(x.source)}</div>` : ''}</div>`).join('')}</div>
     <div class="grid-2" style="margin-top:22px">
       <section class="card"><h3 class="h3" style="margin-bottom:12px">Aptitude by topic</h3><div class="bars">${apt.byTopic.sort((a, b) => a.correct / a.total - b.correct / b.total).map((t) => `<div class="bar-row"><span>${esc(t.label)}</span><span class="track"><i style="width:${(t.correct / t.total) * 100}%;background:${t.correct / t.total < 0.5 ? 'var(--orange)' : 'var(--cobalt)'}"></i></span><span class="val">${t.correct}/${t.total}</span></div>`).join('')}</div></section>
       <section class="card"><h3 class="h3" style="margin-bottom:12px">Where you lost marks</h3><table class="results-table"><thead><tr><th>Round</th><th>Where</th><th>Lost</th></tr></thead><tbody>${r.lostMarks.map((l) => `<tr><td>${esc(l.round)}</td><td>${esc(l.where)}</td><td class="mono">−${l.lost}</td></tr>`).join('')}</tbody></table></section>
@@ -351,7 +407,8 @@ export async function privacy(root, ctx) {
         ${tg('analytics', 'Use my data for placement-readiness analytics', 'Lets your T&P cell offer early mentoring; nobody is labelled "at-risk" without a human review')}
         ${tg('notices', 'Drive and training notices', 'Email notices about drives you are eligible for')}
         <div class="row" style="justify-content:space-between;padding:12px 0"><span><b>GitHub (read-only)</b><br><span class="small muted">${p.user.github ? `Connected as ${esc(p.user.github)}` : 'Not connected'}</span></span>${p.user.github ? '<button class="btn btn-sm" id="revoke">Withdraw & delete GitHub evidence</button>' : '<a class="btn btn-sm" href="#/s/profile">Connect</a>'}</div>
-        <button class="btn btn-ink btn-sm" id="export" style="margin-top:8px">Download all my data (JSON)</button>
+        <div class="row" style="margin-top:8px"><button class="btn btn-ink btn-sm" id="export">Download all my data (JSON)</button><button class="btn btn-sm" id="erase" style="color:#be123c;border-color:#fecdd3">Erase my account</button></div>
+        <p class="small muted" style="margin:12px 0 0">Retention: evidence and reports are kept while you are enrolled and for 12 months after graduation, then deleted. The audit log keeps only the fact that an action happened (a legal record), never your content.</p>
       </section>
       <section class="card"><h3 class="h3" style="margin-bottom:10px">Who accessed my profile</h3>
         ${log.length ? `<table class="results-table"><thead><tr><th>When</th><th>Who</th><th>Purpose</th></tr></thead><tbody>${log.map((l) => `<tr><td class="mono small">${fmtDate(l.ts)}</td><td>${esc(l.actor)} <span class="muted small">(${esc(l.actor_role)})</span></td><td class="small">${esc(l.purpose)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">Nobody has opened your profile yet.</p>'}
@@ -369,4 +426,11 @@ export async function privacy(root, ctx) {
     toast(`Removed ${out.removed} evidence items`, 'ink'); ctx.go('#/s/privacy');
   });
   $('#export', root).onclick = async () => { const d = await api('/api/me/export'); download(`skyline-campus-my-data-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(d, null, 2)); };
+  $('#erase', root).onclick = async () => {
+    const res = await modal(`<form><p class="eyebrow">Right to erasure · DPDP Act 2023</p><h3 class="h3" style="margin-bottom:8px">Erase your account and all your data?</h3><p class="small muted">Evidence, skill states, mock drives, learning path, applications and credentials are deleted permanently. Type <b>ERASE</b> to confirm.</p><input class="input" name="confirm" placeholder="ERASE"><div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn btn-sm" data-v="cancel">Cancel</button><button type="button" class="btn btn-ink btn-sm" data-v="erase">Erase permanently</button></div></form>`);
+    if (!res) return;
+    await api('/api/me/erase', { method: 'POST', body: { confirm: res.form.confirm } });
+    toast('Your data was erased', 'ink');
+    window.dispatchEvent(new Event('skyline:session'));
+  };
 }
