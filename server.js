@@ -29,7 +29,9 @@ if (seed()) console.log('  Seeded demo data for 2 colleges');
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', 'loopback');
+// Behind a hosting proxy (Render, Railway, Fly), set TRUST_PROXY=1 so rate limits see the real client IP.
+const TRUST = process.env.TRUST_PROXY;
+app.set('trust proxy', TRUST ? (/^\d+$/.test(TRUST) ? Number(TRUST) : TRUST) : 'loopback');
 app.use(express.json({ limit: '300kb' }));
 app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'same-origin'); next(); });
 app.use(session);

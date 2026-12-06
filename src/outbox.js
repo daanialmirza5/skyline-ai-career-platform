@@ -17,7 +17,7 @@ async function deliver(m) {
   const r = await fetch(status.webhook, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Skyline-Secret': process.env.N8N_SHARED_SECRET || '' },
     body: JSON.stringify({ outboxId: m.id, tenant: m.tenant_id, kind: m.kind, to: m.to_email, name: m.to_name, subject: m.subject, body: m.body, ref: m.ref,
-      replyHook: `${process.env.PUBLIC_URL || 'http://localhost:3100'}/api/hooks/n8n/reply` }),
+      replyHook: `${process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3100'}/api/hooks/n8n/reply` }),
     signal: AbortSignal.timeout(Number(process.env.N8N_TIMEOUT_MS || 30000)),
   });
   if (!r.ok) throw new Error(`n8n webhook returned ${r.status}`);

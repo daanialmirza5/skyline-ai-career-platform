@@ -32,6 +32,7 @@ Built for **Quasar 5.0 · PS03 EdTech: Agentic Placement Intelligence Platform**
 - [Architecture](#architecture)
 - [How the hard parts work](#how-the-hard-parts-work)
 - [Getting started](#getting-started)
+- [Deploy](#deploy)
 - [Testing](#testing)
 - [Project structure](#project-structure)
 - [Privacy, security and fairness](#privacy-security-and-fairness)
@@ -307,6 +308,31 @@ docker compose run --rm --no-deps --entrypoint n8n n8n publish:workflow --id=sky
 docker compose up -d n8n
 # .env → N8N_WEBHOOK_URL=http://127.0.0.1:5678/webhook/skyline-outbox
 ```
+
+---
+
+## Deploy
+
+The repository ships a production `Dockerfile` (Node 22, non-root user, health check) and a Render Blueprint (`render.yaml`).
+
+**Render (free tier):**
+
+1. Push this repository to GitHub.
+2. In Render, choose **New → Blueprint** and select the repository.
+3. Render builds the image, generates `SESSION_SECRET` and `N8N_SHARED_SECRET`, and serves the app at `https://skyline-campus.onrender.com` (or a similar URL).
+
+On first start with an empty database the app seeds demo data for two colleges, so every demo account works straight away. The free plan has no persistent disk, so data resets on each redeploy or restart. Attach a Render disk at `/app/data` to keep data.
+
+**Any Docker host:**
+
+```bash
+docker build -t skyline-campus .
+docker run -d -p 3100:3100 -e SESSION_SECRET=<long-random-string> -e TRUST_PROXY=1 skyline-campus
+```
+
+Optional settings: `ANTHROPIC_API_KEY` switches the agents to Claude. `NEO4J_URI`, `NEO4J_USER` and `NEO4J_PASSWORD` connect a Neo4j instance such as AuraDB Free. `N8N_WEBHOOK_URL` sends outreach email through n8n.
+
+In production (`NODE_ENV=production`) session cookies are marked `Secure`, and `TRUST_PROXY=1` makes rate limits use the real client IP behind the host's proxy.
 
 ---
 

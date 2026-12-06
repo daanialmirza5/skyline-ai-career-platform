@@ -12,13 +12,15 @@ if (!SECRET) {
   else { mkdirSync('data', { recursive: true }); SECRET = randomBytes(32).toString('hex'); writeFileSync(f, SECRET); }
 }
 const COOKIE = 'sc_session';
+// In production (served over HTTPS) the cookie is also marked Secure.
+const FLAGS = `Path=/; HttpOnly; SameSite=Lax${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`;
 const sign = (v) => createHmac('sha256', SECRET).update(v).digest('base64url');
 
 export function issue(res, user) {
   const payload = Buffer.from(JSON.stringify({ u: user.id, t: user.tenant_id, r: user.role, iat: Date.now() })).toString('base64url');
-  res.setHeader('Set-Cookie', `${COOKIE}=${payload}.${sign(payload)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 12}`);
+  res.setHeader('Set-Cookie', `${COOKIE}=${payload}.${sign(payload)}; ${FLAGS}; Max-Age=${60 * 60 * 12}`);
 }
-export const clear = (res) => res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+export const clear = (res) => res.setHeader('Set-Cookie', `${COOKIE}=; ${FLAGS}; Max-Age=0`);
 
 function read(req) {
   const raw = (req.headers.cookie || '').split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);

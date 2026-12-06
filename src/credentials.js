@@ -30,7 +30,8 @@ export function jcs(v) {
   return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${jcs(v[k])}`).join(',')}}`;
 }
 const sha256 = (s) => createHash('sha256').update(s).digest();
-const publicBase = () => process.env.PUBLIC_URL || 'http://localhost:3100';
+// RENDER_EXTERNAL_URL is set automatically on Render, so issuer IDs use the live https URL there.
+const publicBase = () => process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3100';
 
 function tenantKeys(tenantId) {
   const t = get('SELECT id, name, config FROM tenants WHERE id = ?', tenantId);
