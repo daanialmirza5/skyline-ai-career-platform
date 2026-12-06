@@ -38,7 +38,7 @@ function migrate() {
   CREATE INDEX IF NOT EXISTS ix_ev_user ON evidence(tenant_id, user_id, skill_id);
 
   CREATE TABLE IF NOT EXISTS skill_state (
-    tenant_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, skill_id TEXT NOT NULL,
+    tenant_id TEXT NOT NULL, user_id TEXT NOT NULL, skill_id TEXT NOT NULL,
     state TEXT NOT NULL, level REAL, confidence REAL, evidence_count INTEGER, verified_at TEXT, expires_at TEXT, updated_at TEXT,
     PRIMARY KEY (tenant_id, user_id, skill_id));
 
@@ -102,6 +102,22 @@ function migrate() {
     tenant_id TEXT NOT NULL, week TEXT NOT NULL, skill_id TEXT NOT NULL, branch TEXT NOT NULL, coverage REAL, weak REAL,
     PRIMARY KEY (tenant_id, week, skill_id, branch));
 
+  CREATE TABLE IF NOT EXISTS universities (id TEXT PRIMARY KEY, name TEXT, city TEXT, created_at TEXT);
+
+  CREATE TABLE IF NOT EXISTS aptitude_custom (
+    id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, topic TEXT, q TEXT, options TEXT, answer INTEGER, explain TEXT,
+    status TEXT DEFAULT 'active', created_by TEXT, created_at TEXT);
+
+  CREATE TABLE IF NOT EXISTS coding_custom (
+    id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, title TEXT, level TEXT, pattern TEXT, statement TEXT, tests TEXT,
+    status TEXT DEFAULT 'active', created_by TEXT, created_at TEXT);
+
+  CREATE TABLE IF NOT EXISTS recruiter_feedback (
+    id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, recruiter_id TEXT, student_id TEXT, decision TEXT, note TEXT, created_at TEXT);
+
+  CREATE TABLE IF NOT EXISTS credentials (
+    id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, user_id TEXT, skill_id TEXT, credential TEXT, issued_at TEXT, revoked INTEGER DEFAULT 0);
+
   CREATE TABLE IF NOT EXISTS proveit (
     id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, skill_id TEXT,
     repo TEXT, file TEXT, fn TEXT, snippet TEXT, task TEXT, questions TEXT, coherence TEXT, status TEXT, result TEXT,
@@ -110,6 +126,14 @@ function migrate() {
   CREATE TABLE IF NOT EXISTS interview_bank (
     id TEXT PRIMARY KEY, tenant_id TEXT NOT NULL, role_id TEXT, q TEXT, focus TEXT, key_points TEXT, status TEXT, source TEXT, created_at TEXT);
   `);
+  // additive column migrations (idempotent)
+  const addCol = (table, col, def) => { try { db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`); } catch { /* exists */ } };
+  addCol('users', 'password_hash', 'TEXT');
+  addCol('users', 'dept_branch', 'TEXT');
+  addCol('users', 'university_id', 'TEXT');
+  addCol('users', 'last_login', 'TEXT');
+  addCol('tenants', 'university_id', 'TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users(email) WHERE password_hash IS NOT NULL');
 }
 
 // ---------- tiny query helpers ----------
