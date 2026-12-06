@@ -11,6 +11,9 @@ import * as graph from '../graph.js';
 import * as audit from '../audit.js';
 import { propose } from '../approvals.js';
 import { runSandboxed, PROBLEM_MAP } from '../coding.js';
+import { rateLimit } from '../auth.js';
+import { targetCompanies } from '../agents.js';
+import * as vc from '../credentials.js';
 import { ROLE_MAP, ROLES, SKILL_MAP } from '../../public/js/data.js';
 
 const r = router();
@@ -101,8 +104,10 @@ r.post('/mock/:id/aptitude', (req) => mock.submitAptitude(T(req), req.user.id, r
 r.post('/mock/:id/machine', (req) => mock.submitMachine(T(req), req.user.id, req.params.id, req.body.codes));
 r.post('/mock/:id/interview', (req) => mock.submitInterview(T(req), req.user.id, req.params.id, req.body.responses));
 r.post('/run', async (req) => {
-  const p = PROBLEM_MAP[req.body.problemId];
+  const p = PROBLEM_MAP[req.body.problemId] || mock.customProblems(T(req)).find((x) => x.id === req.body.problemId);
   if (!p) throw notFound('Problem not found');
+  const lim = rateLimit(`run:${req.user.id}`, 30, 60000);
+  if (!lim.ok) throw bad(`Too many runs — wait ${lim.retryInSec}s`);
   const out = await runSandboxed(req.body.code || '', p.fn, p.tests.filter((t) => !t.hidden).map((t) => ({ args: t.args, expected: t.expected })));
   return out;
 });
@@ -149,6 +154,34 @@ r.post('/drives/:id/appeal', (req) => {
   const a = propose(T(req), { kind: 'appeal', title: `Eligibility appeal: ${req.user.name} · ${d.company}`, agent: 'student', payload: { driveId: d.id, userId: req.user.id, company: d.company }, explanation: { summary: `Failed: ${failed.join('; ')}. Student says: "${reason.slice(0, 600)}"`, rule: `Rule v${dec.ruleVersion} · inputs ${dec.inputsHash.slice(0, 12)}`, confidence: null } });
   return { ok: true, id: a.id };
 });
+
+/* ---------- best-fit target companies + per-company gap ---------- */
+r.get('/companies', (req) => targetCompanies(T(req), req.user));
+
+/* ---------- verifiable credentials (Open Badges 3.0 / W3C VC 2.0) ---------- */
+r.get('/credentials', (req) => vc.listFor(T(req), req.user.id));
+r.post('/credentials', (req) => {
+  const cred = vc.issue(T(req), req.user.id, req.body.skill);
+  audit.append(T(req), me(req), 'credential.issue', req.body.skill, { id: cred.id });
+  return cred;
+});
+r.get('/credentials/:id', (req) => vc.getCredential(T(req), req.user.id, req.params.id) || (() => { throw notFound('Credential not found'); })());
+
+/* ---------- DPDP: right to erasure ---------- */
+r.post('/erase', (req) => {
+  if (req.body.confirm !== 'ERASE') throw bad('Type ERASE to confirm.');
+  const t = T(req), u = req.user.id;
+  const counts = {};
+  for (const table of ['evidence', 'skill_state', 'mock_attempts', 'learning_items', 'applications', 'proveit', 'credentials', 'recruiter_feedback']) {
+    counts[table] = run(`DELETE FROM ${table} WHERE tenant_id = ? AND ${table === 'recruiter_feedback' ? 'student_id' : 'user_id'} = ?`, t, u).changes;
+  }
+  run("UPDATE users SET name = 'Erased student', email = NULL, github = NULL, leetcode = NULL, password_hash = NULL, consent = '{}', flags = '{\"erased\":true}' WHERE id = ? AND tenant_id = ?", u, t);
+  // the audit chain is append-only and keeps the fact of erasure (legal record), never the erased content
+  audit.append(t, { id: u, role: 'student' }, 'privacy.erase', u, { counts });
+  res_clear(req);
+  return { erased: true, counts };
+});
+const res_clear = (req) => { req.res?.setHeader('Set-Cookie', 'sc_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0'); };
 
 /* ---------- one-click resume (from evidence, never a PDF upload) ---------- */
 r.get('/resume', (req) => {

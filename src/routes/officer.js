@@ -12,7 +12,7 @@ import * as graph from '../graph.js';
 import { impactRatios } from '../fairness.js';
 import { latestReport } from '../mockdrive.js';
 import { TOPIC_LABEL } from '../aptitude.js';
-import { PROBLEMS } from '../coding.js';
+import { PROBLEMS, validateProblem, runSandboxed } from '../coding.js';
 import { ROLE_MAP, ROLES, SKILL_MAP, SKILLS } from '../../public/js/data.js';
 
 const r = router();
@@ -21,11 +21,23 @@ const actor = (req) => ({ id: req.user.id, role: 'officer', name: req.user.name 
 const KEY_SKILLS = ['dsa', 'sql', 'python', 'java', 'js', 'apis', 'git', 'ml', 'docker', 'cloud', 'llm', 'systemdesign'];
 const BRANCHES = ['CSE', 'IT', 'AIML', 'ENTC', 'MECH'];
 
-function cohort(t) { return all("SELECT * FROM users WHERE tenant_id = ? AND role = 'student' AND year = 4", t); }
+function cohort(t, branch = null) { return all(`SELECT * FROM users WHERE tenant_id = ? AND role = 'student' AND year = 4 ${branch ? 'AND branch = ?' : ''}`, t, ...(branch ? [branch] : [])); }
 
-r.get('/dashboard', (req) => {
-  const t = T(req);
-  const students = cohort(t);
+/** Mock-drive aggregates: average per round, top weak topics, attempts. */
+export function mockAggregates(t, branch = null) {
+  const reps = all(`SELECT m.report FROM mock_attempts m JOIN users u ON u.id = m.user_id WHERE m.tenant_id = ? AND m.stage = 'done' ${branch ? 'AND u.branch = ?' : ''}`, t, ...(branch ? [branch] : [])).map((r) => J(r.report)).filter(Boolean);
+  const rounds = ['aptitude', 'machine', 'interview'].map((id, i) => {
+    const vals = reps.map((r) => r.rounds?.[i]).filter(Boolean);
+    return { id, label: vals[0]?.label || id, avg: vals.length ? round(mean(vals.map((v) => v.score)), 1) : null, max: vals[0]?.max || [30, 20, 10][i] };
+  });
+  const weak = {};
+  reps.forEach((r) => (r.weakTopics || []).forEach((w) => { const k = `${w.round} · ${w.label}`; weak[k] = (weak[k] || 0) + 1; }));
+  return { attempts: reps.length, overallAvg: reps.length ? round(mean(reps.map((r) => r.overall)), 1) : null, rounds, topWeak: Object.entries(weak).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([topic, n]) => ({ topic, n, pct: pct(n, reps.length) })) };
+}
+
+r.get('/dashboard', (req) => dashboardData(T(req)));
+export function dashboardData(t, branch = null) {
+  const students = cohort(t, branch);
   const st = all('SELECT user_id, skill_id, state, verified_at FROM skill_state WHERE tenant_id = ?', t);
   const byUser = {};
   st.forEach((s) => ((byUser[s.user_id] ||= {})[s.skill_id] = s));
@@ -49,9 +61,10 @@ r.get('/dashboard', (req) => {
   const shortlistDecisions = all("SELECT created_at, decided_at FROM approvals WHERE tenant_id = ? AND kind = 'shortlist' AND status = 'approved'", t);
   const tts = shortlistDecisions.length ? round(mean(shortlistDecisions.map((a) => daysBetween(a.created_at, a.decided_at))) * 24, 1) : null;
 
+  const branchList = branch ? [branch] : BRANCHES;
   const matrix = KEY_SKILLS.map((sk) => ({
     skill: sk, name: SKILL_MAP[sk].name,
-    branches: Object.fromEntries(BRANCHES.map((b) => {
+    branches: Object.fromEntries(branchList.map((b) => {
       const inB = students.filter((s) => s.branch === b);
       const v = inB.filter((s) => byUser[s.id]?.[sk]?.state === 'verified').length;
       const strong = inB.filter((s) => ['verified', 'evidence_linked'].includes(byUser[s.id]?.[sk]?.state)).length;
@@ -70,12 +83,42 @@ r.get('/dashboard', (req) => {
       timeToShortlist: { value: tts, label: 'Time-to-shortlist', sub: tts == null ? 'Run an AI shortlist to measure' : 'hours, proposal → approval', unit: 'h' },
       recruiterEngagement: { value: Math.round(60 * (invites.length ? interested / invites.length : 0) + 40 * Math.min(1, searches / 20)), label: 'Recruiter engagement', sub: `${interested}/${invites.length} interested · ${searches} talent searches` },
     },
-    cohort: students.length, matrix, branches: BRANCHES,
-    sqlTrend: BRANCHES.map((b) => ({ branch: b, points: snaps.filter((s) => s.branch === b).map((s) => ({ week: s.week, weak: s.weak })) })),
-    needHelp: readinessList.sort((a, b) => a.readiness - b.readiness).slice(0, 8),
-    pending: get("SELECT COUNT(*) AS n FROM approvals WHERE tenant_id = ? AND status = 'pending'", t).n,
-    recent: audit.list(t, { limit: 8 }),
+    cohort: students.length, matrix, branches: branchList, scope: branch ? `${branch} department` : 'Whole college',
+    sqlTrend: branchList.map((b) => ({ branch: b, points: snaps.filter((s) => s.branch === b).map((s) => ({ week: s.week, weak: s.weak })) })),
+    needHelp: readinessList.sort((a, b) => a.readiness - b.readiness || (b.flags.atRisk ? 1 : 0) - (a.flags.atRisk ? 1 : 0)).slice(0, 8),
+    mock: mockAggregates(t, branch),
+    pending: branch ? 0 : get("SELECT COUNT(*) AS n FROM approvals WHERE tenant_id = ? AND status = 'pending'", t).n,
+    recent: branch ? [] : audit.list(t, { limit: 8 }),
   };
+}
+
+/* ---------- cohort report (Excel/CSV + printable) ---------- */
+export function cohortReport(t, branch = null) {
+  const students = cohort(t, branch);
+  const rows = students.map((s) => {
+    const st = skills.states(t, s.id);
+    const rep = latestReport(t, s.id);
+    const flags = J(s.flags, {});
+    return {
+      name: s.name, branch: s.branch, cgpa: s.cgpa, backlogs: s.backlogs, target: ROLE_MAP[s.target_role]?.name || '',
+      readiness: skills.readiness(s.target_role, st).pct, verified: Object.values(st).filter((x) => x.state === 'verified').length,
+      mock: rep?.overall ?? flags.mockScore ?? null, aptitude: rep?.rounds?.[0]?.score ?? null, machine: rep?.rounds?.[1]?.score ?? null, interview: rep?.rounds?.[2]?.score ?? null,
+      weak: (rep?.weakSkills || []).map((k) => SKILL_MAP[k]?.name || k).join('; '), mentor: flags.atRisk ? (flags.mentor || 'yes') : '',
+    };
+  });
+  return { generatedAt: now(), scope: branch ? `${branch} department` : 'Whole college', count: rows.length, mock: mockAggregates(t, branch), needHelp: [...rows].sort((a, b) => a.readiness - b.readiness).slice(0, 15), rows };
+}
+const csvCell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
+export function cohortCsv(rep) {
+  const head = ['Student', 'Branch', 'CGPA', 'Backlogs', 'Target role', 'Readiness %', 'Verified skills', 'Mock %', 'Aptitude /30', 'Machine /20', 'Interview /10', 'Weak skills', 'Mentor'];
+  return '﻿' + [head, ...rep.rows.map((r) => [r.name, r.branch, r.cgpa, r.backlogs, r.target, r.readiness, r.verified, r.mock, r.aptitude, r.machine, r.interview, r.weak, r.mentor])].map((row) => row.map(csvCell).join(',')).join('\r\n');
+}
+r.get('/reports/cohort', (req) => { audit.append(T(req), actor(req), 'report.cohort', 'json', {}); return cohortReport(T(req)); });
+r.get('/reports/cohort.csv', (req, res) => {
+  audit.append(T(req), actor(req), 'report.cohort', 'csv', {});
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="cohort-report-${new Date().toISOString().slice(0, 10)}.csv"`);
+  res.send(cohortCsv(cohortReport(T(req))));
 });
 
 /* ---------- students ---------- */
@@ -89,7 +132,8 @@ r.get('/students/:id', (req) => {
   if (!u) throw notFound('Student not found');
   audit.logAccess(T(req), u.id, req.user, 'T&P review of student profile');
   const st = skills.states(T(req), u.id);
-  return { id: u.id, name: u.name, branch: u.branch, cgpa: u.cgpa, backlogs: u.backlogs, target: u.target_role, flags: J(u.flags, {}), skills: skills.profile(T(req), u.id), readiness: skills.readiness(u.target_role, st), report: latestReport(T(req), u.id) };
+  const feedback = all('SELECT f.decision, f.note, f.created_at, r.name AS recruiter, r.org FROM recruiter_feedback f JOIN users r ON r.id = f.recruiter_id WHERE f.tenant_id = ? AND f.student_id = ? ORDER BY f.created_at DESC', T(req), u.id);
+  return { id: u.id, name: u.name, branch: u.branch, cgpa: u.cgpa, backlogs: u.backlogs, target: u.target_role, flags: J(u.flags, {}), skills: skills.profile(T(req), u.id), readiness: skills.readiness(u.target_role, st), report: latestReport(T(req), u.id), feedback };
 });
 r.post('/students/:id/attest', (req) => {
   const u = get("SELECT id, name FROM users WHERE id = ? AND tenant_id = ? AND role = 'student'", req.params.id, T(req));
@@ -200,8 +244,56 @@ r.post('/drives/:id/shortlist', (req) => {
 });
 r.post('/decisions/:id/reproduce', (req) => elig.reproduce(T(req), req.params.id));
 
-/* ---------- mock drive setup ---------- */
+/* ---------- mock drive setup: question-bank management ---------- */
+const tenantCfg = (t) => J(get('SELECT config FROM tenants WHERE id = ?', t)?.config, {});
+r.put('/mock-setup/topics', (req) => {
+  const disabled = (Array.isArray(req.body.disabled) ? req.body.disabled : []).filter((x) => TOPIC_LABEL[x]);
+  if (Object.keys(TOPIC_LABEL).length - disabled.length < 5) throw bad('Keep at least 5 aptitude topics enabled.');
+  const cfg = tenantCfg(T(req)); cfg.disabledTopics = disabled;
+  run('UPDATE tenants SET config = ? WHERE id = ?', S(cfg), T(req));
+  audit.append(T(req), actor(req), 'mockbank.topics', 'aptitude', { disabled });
+  return { disabled };
+});
+r.post('/mock-setup/aptitude', (req) => {
+  const q = String(req.body.q || '').trim(), options = (req.body.options || []).map((o) => String(o).trim()).filter(Boolean);
+  const answer = Number(req.body.answer);
+  if (q.length < 10 || options.length !== 4 || new Set(options).size !== 4 || !(answer >= 0 && answer < 4)) throw bad('Write the question, 4 distinct options and mark the correct one.');
+  const row = { id: uid('aq_'), tenant_id: T(req), topic: TOPIC_LABEL[req.body.topic] ? req.body.topic : 'custom', q, options: S(options), answer, explain: String(req.body.explain || '').slice(0, 300), status: 'active', created_by: req.user.name, created_at: now() };
+  insert('aptitude_custom', row);
+  audit.append(T(req), actor(req), 'mockbank.aptitude.add', row.id, { q: q.slice(0, 80) });
+  return { id: row.id };
+});
+r.post('/mock-setup/aptitude/:id', (req) => {
+  const n = run('UPDATE aptitude_custom SET status = ? WHERE id = ? AND tenant_id = ?', req.body.active ? 'active' : 'archived', req.params.id, T(req)).changes;
+  if (!n) throw notFound();
+  audit.append(T(req), actor(req), 'mockbank.aptitude.status', req.params.id, { active: !!req.body.active });
+  return { ok: true };
+});
+r.post('/mock-setup/problems', async (req) => {
+  let p;
+  try { p = validateProblem(req.body); } catch (e) { throw bad(e.message); }
+  // quality gate: the officer's reference solution must pass every test in the sandbox before the problem goes live
+  const ref = String(req.body.reference || '');
+  if (!ref.trim()) throw bad('Paste a reference solution — every test must pass before the problem is published.');
+  const check = await runSandboxed(ref, 'solve', p.tests.map((t) => ({ args: t.args, expected: t.expected })));
+  const failed = (check.results || []).filter((x) => !x.pass).length;
+  if (check.error || failed || !(check.results || []).length) throw bad(`Reference solution failed ${check.error ? `(${check.error})` : `${failed} test(s)`} — fix the tests or the solution.`);
+  const row = { id: uid('cp_'), tenant_id: T(req), title: p.title, level: p.level, pattern: p.pattern, statement: p.statement, tests: S({ signature: p.signature, cases: p.tests }), status: 'active', created_by: req.user.name, created_at: now() };
+  insert('coding_custom', row);
+  audit.append(T(req), actor(req), 'mockbank.problem.add', row.id, { title: p.title, tests: p.tests.length });
+  return { id: row.id, tests: p.tests.length };
+});
+r.post('/mock-setup/problems/:id', (req) => {
+  const n = run('UPDATE coding_custom SET status = ? WHERE id = ? AND tenant_id = ?', req.body.active ? 'active' : 'archived', req.params.id, T(req)).changes;
+  if (!n) throw notFound();
+  audit.append(T(req), actor(req), 'mockbank.problem.status', req.params.id, { active: !!req.body.active });
+  return { ok: true };
+});
 r.get('/mock-setup', (req) => ({
+  disabledTopics: tenantCfg(T(req)).disabledTopics || [],
+  aptitudeCustom: all('SELECT * FROM aptitude_custom WHERE tenant_id = ? ORDER BY created_at DESC', T(req)).map((q) => ({ ...q, options: J(q.options, []) })),
+  problemsCustom: all('SELECT id, title, level, pattern, status, tests, created_by, created_at FROM coding_custom WHERE tenant_id = ? ORDER BY created_at DESC', T(req)).map((c) => { const s = J(c.tests, {}); return { ...c, tests: (s.cases || []).length, hidden: (s.cases || []).filter((x) => x.hidden).length, signature: s.signature }; }),
+  mock: mockAggregates(T(req)),
   aptitudeTopics: Object.entries(TOPIC_LABEL).map(([id, label]) => ({ id, label })), problems: PROBLEMS.map((p) => ({ id: p.id, title: p.title, level: p.level, pattern: p.pattern, tests: p.tests.length, hidden: p.tests.filter((t) => t.hidden).length })),
   interview: all('SELECT * FROM interview_bank WHERE tenant_id = ? ORDER BY status DESC, role_id', T(req)).map((q) => ({ ...q, key_points: J(q.key_points, []) })),
   reports: all("SELECT m.id, m.total, m.role_id, m.finished_at, u.name, u.branch FROM mock_attempts m JOIN users u ON u.id = m.user_id WHERE m.tenant_id = ? AND m.stage = 'done' ORDER BY m.finished_at DESC LIMIT 50", T(req)),

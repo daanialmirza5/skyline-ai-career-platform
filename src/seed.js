@@ -6,6 +6,7 @@ import * as elig from './eligibility.js';
 import * as audit from './audit.js';
 import { ROLES, ROLE_MAP, SKILL_MAP, INTERVIEW } from '../public/js/data.js';
 import { impactRatios } from './fairness.js';
+import { hashPassword } from './auth.js';
 
 const R = rng('skyline-campus-seed-v1');
 const iso = (d) => new Date(d).toISOString();
@@ -25,7 +26,7 @@ const CERTS = { java: 'NPTEL — Programming in Java', python: 'NPTEL — Joy of
 
 export function reset() {
   const d = conn();
-  for (const t of ['proveit', 'interview_bank', 'snapshots', 'alumni', 'jds', 'outbox', 'access_log', 'audit', 'approvals', 'decisions', 'applications', 'drives', 'companies', 'rule_versions', 'learning_items', 'mock_attempts', 'skill_state', 'evidence', 'users', 'tenants']) d.exec(`DELETE FROM ${t}`);
+  for (const t of ['credentials', 'recruiter_feedback', 'coding_custom', 'aptitude_custom', 'universities', 'proveit', 'interview_bank', 'snapshots', 'alumni', 'jds', 'outbox', 'access_log', 'audit', 'approvals', 'decisions', 'applications', 'drives', 'companies', 'rule_versions', 'learning_items', 'mock_attempts', 'skill_state', 'evidence', 'users', 'tenants']) d.exec(`DELETE FROM ${t}`);
 }
 
 function makeStudent(tenantId, code, i, fixed = {}) {
@@ -80,23 +81,48 @@ function seedEvidence(tenantId, s) {
   recompute(tenantId, s.id);
 }
 
+let DEMO_HASH = null;
+const demoHash = () => (DEMO_HASH ||= hashPassword(process.env.DEMO_PASSWORD || 'Skyline@2026'));
+const DEMO_FLAGS = S({ demo: true });
+
 function seedTenant(t) {
-  insert('tenants', { id: t.id, name: t.name, city: t.city, code: t.code, config: S({ blackout: t.blackout || [] }), created_at: ago(500) });
-  const officer = { id: `${t.code.toLowerCase()}_officer`, name: t.officer, role: 'officer' };
-  insert('users', { id: officer.id, tenant_id: t.id, role: 'officer', name: t.officer, email: `tpo@${t.code.toLowerCase()}.example`, title: 'Training & Placement Officer', created_at: ago(500) });
-  insert('users', { id: `${t.code.toLowerCase()}_rec1`, tenant_id: t.id, role: 'recruiter', name: t.recruiters[0][0], org: t.recruiters[0][1], email: `talent@${t.recruiters[0][1].toLowerCase().replace(/\W+/g, '')}.example`, title: 'Campus Talent Lead', approved: 1, created_at: ago(60) });
-  insert('users', { id: `${t.code.toLowerCase()}_rec2`, tenant_id: t.id, role: 'recruiter', name: t.recruiters[1][0], org: t.recruiters[1][1], email: `hr@${t.recruiters[1][1].toLowerCase().replace(/\W+/g, '')}.example`, title: 'HR Business Partner', approved: 0, created_at: ago(3) });
+  insert('tenants', { id: t.id, name: t.name, city: t.city, code: t.code, university_id: 'u_metro', config: S({ blackout: t.blackout || [], joinCode: `${t.code}-2027` }), created_at: ago(500) });
+  const code = t.code.toLowerCase();
+  const officer = { id: `${code}_officer`, name: t.officer, role: 'officer' };
+  insert('users', { id: officer.id, tenant_id: t.id, role: 'officer', name: t.officer, email: `tpo@${code}.example`, title: 'Training & Placement Officer', password_hash: demoHash(), flags: DEMO_FLAGS, created_at: ago(500) });
+  insert('users', { id: `${code}_hod`, tenant_id: t.id, role: 'dept', name: t.hod[0], email: `hod.${t.hod[1].toLowerCase()}@${code}.example`, title: `Head of Department · ${t.hod[1]}`, dept_branch: t.hod[1], password_hash: demoHash(), flags: DEMO_FLAGS, created_at: ago(500) });
+  insert('users', { id: `${code}_rec1`, tenant_id: t.id, role: 'recruiter', name: t.recruiters[0][0], org: t.recruiters[0][1], email: `talent@${t.recruiters[0][1].toLowerCase().replace(/\W+/g, '')}.example`, title: 'Campus Talent Lead', approved: 1, password_hash: demoHash(), flags: DEMO_FLAGS, created_at: ago(60) });
+  insert('users', { id: `${code}_rec2`, tenant_id: t.id, role: 'recruiter', name: t.recruiters[1][0], org: t.recruiters[1][1], email: `hr@${t.recruiters[1][1].toLowerCase().replace(/\W+/g, '')}.example`, title: 'HR Business Partner', approved: 0, password_hash: demoHash(), flags: DEMO_FLAGS, created_at: ago(3) });
 
   const students = [];
   if (t.hero) {
     const h = t.hero;
-    insert('users', { id: h.id, tenant_id: t.id, role: 'student', name: h.name, email: h.email, branch: h.branch, year: 4, gender: h.gender, category: 'General', cgpa: h.cgpa, backlogs: 0, target_role: h.target, consent: S({ github: false, leetcode: false, recruiterVisible: true, analytics: true, notices: true, at: ago(10) }), flags: S({ hero: true }), created_at: ago(400) });
+    insert('users', { id: h.id, tenant_id: t.id, role: 'student', name: h.name, email: h.email, branch: h.branch, year: 4, gender: h.gender, category: 'General', cgpa: h.cgpa, backlogs: 0, target_role: h.target, consent: S({ github: false, leetcode: false, recruiterVisible: true, analytics: true, notices: true, at: ago(10) }), flags: S({ hero: true, demo: true }), password_hash: demoHash(), created_at: ago(400) });
     h.claims.forEach(([sk, lvl]) => addEvidence(t.id, h.id, { skill_id: sk, kind: 'claim', source: 'Self-declared on profile', level: lvl, observed_at: ago(90) }));
     addEvidence(t.id, h.id, { skill_id: 'java', kind: 'certificate', source: 'NPTEL — Programming in Java', ref: 'cert-java', level: 2.5, observed_at: ago(200) });
     addEvidence(t.id, h.id, { skill_id: 'sql', kind: 'lab', source: 'DBMS lab record (Sem 5)', ref: 'lab-dbms', level: 2, observed_at: ago(210) });
     recompute(t.id, h.id);
   }
   for (let i = 1; i <= t.students; i++) { const s = makeStudent(t.id, t.code, i); seedEvidence(t.id, s); students.push(s); }
+  // past mock drives (Oct–Nov 2026) for ~65% of the batch → cohort reports, per-round averages, weak topics
+  const APT_TOPICS = ['Time & work', 'Probability', 'Speed, time & distance', 'Permutation & combination', 'Clocks', 'Compound interest', 'Number series'];
+  const PATTERNS = [['Dynamic programming (Kadane)', 'Maximum Subarray Sum'], ['Sliding window', 'Longest Substring Without Repeats'], ['Graph BFS/DFS', 'Number of Islands'], ['Sorting', 'Merge Intervals']];
+  for (const s of students) {
+    if (!R.chance(0.65)) continue;
+    const role = ROLE_MAP[s.target];
+    const q = clamp(s.mockScore / 100 + R.normal(0, 0.06), 0.1, 0.98);
+    const apt = Math.round(clamp(q + R.normal(0, 0.08), 0.15, 1) * 30), mach = Math.round(clamp(q + R.normal(0, 0.12), 0, 1) * 20 * 2) / 2, intv = Math.round(clamp(q + R.normal(0, 0.1), 0.1, 1) * 10 * 10) / 10;
+    const overall = Math.round(((apt / 30) * 0.35 + (mach / 20) * 0.4 + (intv / 10) * 0.25) * 100);
+    const weakTopics = [];
+    if (apt < 20) R.shuffle(APT_TOPICS).slice(0, apt < 14 ? 2 : 1).forEach((label) => weakTopics.push({ round: 'Aptitude', skill: 'aptitude', label, detail: '0/2 correct' }));
+    if (mach < 14) { const [pat, title] = R.pick(PATTERNS); weakTopics.push({ round: 'Machine test', skill: 'dsa', label: `${pat} (${title})`, detail: 'hidden tests failed' }); }
+    if (intv < 6) { const focus = R.pick(role.reqs.slice(0, 4)).skill; weakTopics.push({ round: 'Interview', skill: focus, label: SKILL_MAP[focus].name, detail: 'missed key points' }); }
+    if (R.chance(0.45)) weakTopics.push({ round: 'Interview', skill: 'sql', label: 'SQL & Databases', detail: 'joins and indexing unclear' });
+    const weakSkills = [...new Set(weakTopics.map((w) => w.skill))];
+    const report = { role: s.target, roleName: role.name, overall, rounds: [{ id: 'aptitude', label: 'Aptitude', score: apt, max: 30 }, { id: 'machine', label: 'Machine test', score: mach, max: 20 }, { id: 'interview', label: 'Interview', score: intv, max: 10 }], weakTopics, weakSkills, lostMarks: [], summary: weakSkills.length ? `Weak in ${weakSkills.map((k) => SKILL_MAP[k]?.name).join(' + ')}.` : 'Strong across all rounds.' };
+    const when = ago(R.int(25, 60));
+    insert('mock_attempts', { id: uid('md_'), tenant_id: t.id, user_id: s.id, role_id: s.target, seed: `seed:${s.id}`, stage: 'done', paper: '{}', key: '{}', answers: '{}', report: S(report), total: overall, created_at: when, finished_at: when });
+  }
 
   // alumni (last batch, with outcomes) — training data for the placement model
   const AR = rng(`alumni:${t.id}`);
@@ -195,10 +221,12 @@ export function seed({ force = false } = {}) {
   if (!force && get('SELECT id FROM tenants LIMIT 1')) return false;
   reset();
   tx(() => {
-    seedTenant({ id: 't_horizon', name: 'Horizon Institute of Technology', city: 'Mumbai', code: 'HIT', officer: 'Prof. Meera Iyer', recruiters: [['Ananya Rao', 'Kestrel Systems'], ['Vikram Shah', 'Nimbus Analytics']], students: 150, blackout: [{ from: '2027-02-15', to: '2027-02-24', label: 'Semester-end examinations' }],
+    insert('universities', { id: 'u_metro', name: 'Metropolitan Technical University', city: 'Mumbai', created_at: ago(900) });
+    seedTenant({ id: 't_horizon', name: 'Horizon Institute of Technology', city: 'Mumbai', code: 'HIT', officer: 'Prof. Meera Iyer', hod: ['Dr. Kavita Rao', 'CSE'], recruiters: [['Ananya Rao', 'Kestrel Systems'], ['Vikram Shah', 'Nimbus Analytics']], students: 150, blackout: [{ from: '2027-02-15', to: '2027-02-24', label: 'Semester-end examinations' }],
       hero: { id: 'hit_hero_rahul', name: 'Rahul Sharma', email: 'rahul.sharma@students.hit.example', branch: 'CSE', gender: 'M', cgpa: 7.62, target: 'backend', claims: [['python', 3], ['sql', 3], ['java', 3], ['git', 2], ['dsa', 3], ['node', 2], ['apis', 2]] } });
-    seedTenant({ id: 't_meridian', name: 'Meridian College of Engineering', city: 'Pune', code: 'MCE', officer: 'Dr. Arvind Kulkarni', recruiters: [['Farah Ansari', 'Saffron Payments'], ['Rohit Menon', 'Peregrine Security']], students: 140,
+    seedTenant({ id: 't_meridian', name: 'Meridian College of Engineering', city: 'Pune', code: 'MCE', officer: 'Dr. Arvind Kulkarni', hod: ['Dr. Nikhil Joshi', 'AIML'], recruiters: [['Farah Ansari', 'Saffron Payments'], ['Rohit Menon', 'Peregrine Security']], students: 140,
       hero: { id: 'mce_hero_sneha', name: 'Sneha Patil', email: 'sneha.patil@students.mce.example', branch: 'AIML', gender: 'F', cgpa: 8.1, target: 'ai_ml', claims: [['python', 4], ['ml', 3], ['pandas', 3], ['stats', 3], ['git', 2]] } });
+    insert('users', { id: 'uni_admin', tenant_id: 't_horizon', role: 'university', name: 'Dr. S. Venkatesh', email: 'registrar@metrotech.example', title: 'Dean, Training & Placement · Metropolitan Technical University', university_id: 'u_metro', password_hash: demoHash(), flags: DEMO_FLAGS, created_at: ago(900) });
   });
   return true;
 }
