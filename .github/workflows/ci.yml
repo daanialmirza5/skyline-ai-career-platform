@@ -6,30 +6,32 @@ on:
   pull_request:
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
       - name: Syntax check
-        run: find server.js lib public/js scripts \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+        run: find server.js src public/js scripts tests \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
 
-      - name: Build single-file artifact
-        run: npm run build:artifact
+      - name: Unit tests
+        run: npm test
 
-      - name: Smoke test the server (local engine, no API key)
+      - name: API smoke test
         run: |
-          PORT=3000 node server.js &
-          for i in $(seq 1 20); do
-            curl -fsS http://localhost:3000/api/status && break
+          npm start &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3100/api/status && break
             sleep 0.5
           done
-          curl -fsS http://localhost:3000/ | grep -q "Skyline"
+          npm run test:api

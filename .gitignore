@@ -1,15 +1,11 @@
 # Dependencies
 node_modules/
 
-# Build output
-dist/
-
-# Environment & secrets
+# Local database & secrets
+data/
 .env
 .env.*
 !.env.example
-
-# Deployment
 .vercel/
 
 # Logs & OS files

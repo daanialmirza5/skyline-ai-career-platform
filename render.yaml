@@ -1,0 +1,28 @@
+# One-click deploy on Render: Dashboard → New → Blueprint → pick this repository.
+services:
+  - type: web
+    name: skyline-campus
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: N8N_SHARED_SECRET
+        generateValue: true
+      - key: DEMO_PASSWORD
+        value: Skyline@2026
+      # Optional: set in the Render dashboard to switch the agents from the local engine to Claude.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Optional: a Neo4j AuraDB Free instance (neo4j+s://...). Without it the SQL graph is used.
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USER
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false

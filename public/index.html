@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Skyline — Build your career skyline</title>
-  <meta name="description" content="Skyline is an AI career companion for students: discover tech careers, measure your skill gap in 3D, follow an adaptive roadmap and practise interviews." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23171614'/%3E%3Crect x='6' y='16' width='5' height='10' fill='%23EFE9DE'/%3E%3Crect x='13.5' y='8' width='5' height='18' fill='%23FF5A1F'/%3E%3Crect x='21' y='12' width='5' height='14' fill='%23EFE9DE'/%3E%3C/svg%3E" />
+  <title>Skyline Campus · Proof, not claims</title>
+  <meta name="description" content="Skyline Campus is an agentic placement-intelligence platform: evidence-verified skill graphs, mock drives, gap-bridging learning paths, versioned eligibility, drive orchestration, fairness checks and a tamper-evident audit trail." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2314B8A6'/%3E%3Cstop offset='1' stop-color='%236366F1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Crect x='7' y='15' width='4.5' height='10' rx='2' fill='white' opacity='.75'/%3E%3Crect x='13.75' y='8' width='4.5' height='17' rx='2' fill='white'/%3E%3Crect x='20.5' y='12' width='4.5' height='13' rx='2' fill='white' opacity='.88'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/app.css" />
+  <meta name="theme-color" content="#f4f6fa" />
   <script type="importmap">
     {
       "imports": {
@@ -20,32 +21,11 @@
   </script>
 </head>
 <body>
-  <div class="app">
-    <aside class="rail" id="rail" aria-label="Journey"></aside>
+  <div class="app" id="app">
+    <aside class="rail" id="rail" aria-label="Navigation"></aside>
     <main class="view" id="view" tabindex="-1"></main>
   </div>
-
-  <button class="mentor-fab" id="mentorFab" aria-label="Ask your AI mentor">
-    <span class="fab-cube"><i></i><i></i><i></i></span>
-    <span>Ask mentor</span>
-  </button>
-  <section class="mentor" id="mentor" aria-label="AI mentor" hidden>
-    <header class="mentor-head">
-      <div>
-        <p class="eyebrow">AI mentor</p>
-        <h3>Ask Skyline anything</h3>
-      </div>
-      <button class="icon-btn" id="mentorClose" aria-label="Close">✕</button>
-    </header>
-    <div class="mentor-log" id="mentorLog"></div>
-    <div class="mentor-suggest" id="mentorSuggest"></div>
-    <form class="mentor-form" id="mentorForm">
-      <input id="mentorInput" autocomplete="off" placeholder="e.g. What should I do today?" />
-      <button class="btn btn-primary btn-sm" type="submit">Send</button>
-    </form>
-  </section>
-
   <div class="toasts" id="toasts" aria-live="polite"></div>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="/js/app.js"></script>
 </body>
 </html>

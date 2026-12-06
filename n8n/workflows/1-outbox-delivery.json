@@ -1,0 +1,106 @@
+{
+  "id": "skyCampusOutbox01",
+  "name": "Skyline Campus · Outbox delivery",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000001",
+      "name": "Outbox webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "5d6f0b7e-6a7a-4d55-9b0e-0b4c7e1a0001",
+      "parameters": { "httpMethod": "POST", "path": "skyline-outbox", "responseMode": "responseNode", "options": {} }
+    },
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000005",
+      "name": "Shared secret valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [220, 0],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose", "version": 2 },
+          "conditions": [
+            {
+              "id": "6c1e2a4b-1111-4c2d-9a00-000000000001",
+              "leftValue": "={{ $json.headers['x-skyline-secret'] }}",
+              "rightValue": "={{ $env.SKYLINE_SHARED_SECRET }}",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000002",
+      "name": "Build email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, -100],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "a0000000-0000-4000-8000-000000000001", "name": "outboxId", "value": "={{ $json.body.outboxId }}", "type": "string" },
+            { "id": "a0000000-0000-4000-8000-000000000002", "name": "kind", "value": "={{ $json.body.kind }}", "type": "string" },
+            { "id": "a0000000-0000-4000-8000-000000000003", "name": "to", "value": "={{ $json.body.to }}", "type": "string" },
+            { "id": "a0000000-0000-4000-8000-000000000004", "name": "subject", "value": "={{ $json.body.subject }}", "type": "string" },
+            { "id": "a0000000-0000-4000-8000-000000000005", "name": "body", "value": "={{ $json.body.body }}", "type": "string" },
+            { "id": "a0000000-0000-4000-8000-000000000006", "name": "tenant", "value": "={{ $json.body.tenant }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000003",
+      "name": "Send email (SMTP)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [700, -100],
+      "disabled": true,
+      "notes": "Enable this node after adding SMTP / Gmail credentials. While disabled, items pass straight through so the flow can be demonstrated end to end.",
+      "parameters": {
+        "fromEmail": "placements@your-college.edu",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000004",
+      "name": "Acknowledge to Skyline",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [940, -100],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ accepted: true, outboxId: $json.outboxId, kind: $json.kind, deliveredBy: 'n8n', at: $now.toISO() }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "b1f1a7d0-0000-4000-8000-000000000006",
+      "name": "Reject (401)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [460, 120],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"accepted\": false, \"error\": \"unauthorized\"}",
+        "options": { "responseCode": 401 }
+      }
+    }
+  ],
+  "connections": {
+    "Outbox webhook": { "main": [[{ "node": "Shared secret valid?", "type": "main", "index": 0 }]] },
+    "Shared secret valid?": { "main": [[{ "node": "Build email", "type": "main", "index": 0 }], [{ "node": "Reject (401)", "type": "main", "index": 0 }]] },
+    "Build email": { "main": [[{ "node": "Send email (SMTP)", "type": "main", "index": 0 }]] },
+    "Send email (SMTP)": { "main": [[{ "node": "Acknowledge to Skyline", "type": "main", "index": 0 }]] }
+  }
+}

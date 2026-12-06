@@ -1,0 +1,39 @@
+# Skyline Campus infrastructure: Neo4j (skill knowledge graph) + n8n (outreach & inbox automation).
+# The app itself runs with `npm start` and connects through NEO4J_URI / N8N_WEBHOOK_URL in .env.
+services:
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: skyline-neo4j
+    ports: ["7474:7474", "7687:7687"]
+    environment:
+      NEO4J_AUTH: neo4j/skyline-campus-2026
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    volumes: [neo4j-data:/data]
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: skyline-n8n
+    cpus: 1.0              # keep n8n's background scheduler from starving Neo4j on small machines
+    ports: ["5678:5678"]
+    environment:
+      GENERIC_TIMEZONE: Asia/Kolkata
+      TZ: Asia/Kolkata
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      WEBHOOK_URL: http://localhost:5678/
+      # Workflows read these via $env (shared secret comes from the app's .env)
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      SKYLINE_APP_URL: http://host.docker.internal:3100
+      SKYLINE_SHARED_SECRET: ${N8N_SHARED_SECRET:-change-me}
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+volumes:
+  neo4j-data:
+  n8n-data:

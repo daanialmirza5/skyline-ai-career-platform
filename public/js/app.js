@@ -1,208 +1,105 @@
-// Skyline — app shell: rail, router, mentor chat.
-import { state, save, resetAll, readiness } from './store.js';
-import { ROLE_MAP, SKILL_MAP, INTEREST_MAP } from './data.js';
-import { currentLevels, analyzeGap, roadmapStats, nextTask, mentorReply } from './engine.js';
-import { checkStatus, aiStatus, aiChat, modelLabel } from './ai.js';
-import { $, esc, md, toast, confirmBox } from './ui.js';
-import * as home from './views/home.js';
-import * as onboard from './views/onboard.js';
-import * as discover from './views/discover.js';
-import * as assess from './views/assess.js';
-import * as skyline from './views/skyline.js';
-import * as roadmap from './views/roadmap.js';
-import * as projects from './views/projects.js';
-import * as progress from './views/progress.js';
-import * as interview from './views/interview.js';
-import * as opportunities from './views/opportunities.js';
+// Skyline Campus SPA shell: session, role-based navigation, hash router.
+import { $, esc, api, initials, toast, modal } from './ui.js';
+import * as login from './views/login.js';
+import * as student from './views/student.js';
+import * as officer from './views/officer.js';
+import * as recruiter from './views/recruiter.js';
+import * as org from './views/org.js';
 
-const VIEWS = { home, onboard, discover, assess, skyline, roadmap, projects, progress, interview, opportunities };
-const STEPS = [
-  { id: 'onboard', label: 'Profile' },
-  { id: 'discover', label: 'Discover paths' },
-  { id: 'assess', label: 'Skill check' },
-  { id: 'skyline', label: 'Skill gap · 3D' },
-  { id: 'roadmap', label: 'Roadmap' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'progress', label: 'Progress' },
-  { id: 'interview', label: 'Interview prep' },
-  { id: 'opportunities', label: 'Opportunities' },
-];
-const NEEDS = { discover: 'profile', assess: 'target', skyline: 'target', roadmap: 'target', projects: 'target', progress: 'target', interview: 'target', opportunities: 'target' };
+const I = {
+  graph: 'M3 3v18h18 M7 15l4-4 3 3 5-6', building: 'M3 21h18 M5 21V7l7-4 7 4v14 M9 10h.01 M15 10h.01 M9 14h.01 M15 14h.01',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4', clipboard: 'M9 4h6v3H9z M7 5H5v16h14V5h-2 M9 12h6 M9 16h4',
+  route: 'M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z M8 17h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6',
+  calendar: 'M4 6h16v15H4z M4 10h16 M8 3v4 M16 3v4', award: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M8.5 14l-1.5 7 5-3 5 3-1.5-7',
+  file: 'M14 3H6v18h12V7z M14 3v4h4 M9 13h6 M9 17h6', lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
+  grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z', sparkles: 'M12 3l1.8 4.7L18 9.5l-4.2 1.8L12 16l-1.8-4.7L6 9.5l4.2-1.8z M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
+  check: 'M4 4h16v16H4z M8 12l3 3 5-6', users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
+  mail: 'M4 6h16v12H4z M4 7l8 6 8-6', chart: 'M4 20V10 M10 20V4 M16 20v-8 M22 20H2', scale: 'M12 3v18 M5 21h14 M6 7l-3 6a3 3 0 0 0 6 0z M18 7l-3 6a3 3 0 0 0 6 0z M6 7h12',
+  search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3', star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  uni: 'M3 10l9-6 9 6 M5 10v9 M19 10v9 M9 10v9 M15 10v9 M3 21h18', cog: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+};
+const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`;
 
-const isDone = (id) => ({
-  onboard: !!state.profile,
-  discover: !!state.target,
-  assess: !!state.assessment,
-  skyline: !!state.gapAI,
-  roadmap: !!state.roadmap,
-  projects: Object.keys(state.built || {}).length > 0,
-  progress: roadmapStats(state.roadmap).done > 0,
-  interview: (state.interview?.sessions || []).length > 0,
-  opportunities: !!(state.opps?.match || state.opps?.review),
-}[id]);
-const isLocked = (id) => (NEEDS[id] === 'profile' && !state.profile) || (NEEDS[id] === 'target' && !state.target);
+const NAV = {
+  student: [['profile', 'My skill graph', 'graph'], ['companies', 'Target companies', 'building'], ['proveit', 'Prove-it check', 'shield'], ['mock', 'Mock drive', 'clipboard'], ['learning', 'Learning path', 'route'], ['drives', 'Drives & eligibility', 'calendar'], ['credentials', 'Credentials', 'award'], ['resume', 'One-click resume', 'file'], ['privacy', 'Privacy & consent', 'lock']],
+  officer: [['dashboard', 'Cohort dashboard', 'grid'], ['agents', 'AI agents', 'sparkles'], ['approvals', 'Approvals', 'check'], ['drives', 'Drives & rules', 'calendar'], ['students', 'Students', 'users'], ['mock', 'Mock drive setup', 'clipboard'], ['outreach', 'Outreach (n8n)', 'mail'], ['reports', 'Reports', 'chart'], ['trust', 'Fairness & audit', 'scale']],
+  recruiter: [['search', 'Verified talent search', 'search'], ['shortlist', 'Requirements & shortlist', 'star']],
+  dept: [['dashboard', 'Department dashboard', 'grid'], ['students', 'Department students', 'users'], ['reports', 'Department report', 'chart']],
+  university: [['overview', 'University overview', 'uni']],
+};
+const VIEWS = { student, officer, recruiter, dept: org.dept, university: org.university };
+const PREFIX = { student: 's', officer: 'o', recruiter: 'r', dept: 'd', university: 'u' };
+const ROLE_LABEL = { student: 'Student', officer: 'T&P officer', recruiter: 'Recruiter', dept: 'Head of department', university: 'University admin' };
 
-export function go(name) {
-  if (location.hash === `#${name}`) route();
-  else location.hash = `#${name}`;
+const state = { session: null, status: null, cleanups: [], token: 0 };
+export const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
+
+async function loadSession() {
+  const [me, status] = await Promise.all([api('/api/auth/me', { quiet: true }).catch(() => ({ user: null })), api('/api/status', { quiet: true }).catch(() => null)]);
+  state.session = me.user ? me : null;
+  state.status = status;
 }
 
-export function renderRail(active) {
-  const rail = $('#rail');
-  const r = readiness();
-  const role = ROLE_MAP[state.target];
-  rail.innerHTML = `
-    <a class="brand" href="#home" aria-label="Skyline home">
-      <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#171614"/><rect x="6.5" y="17" width="5.5" height="11" fill="#efe9de"/><rect x="14.25" y="8" width="5.5" height="20" fill="#ff5a1f"/><rect x="22" y="12.5" width="5.5" height="15.5" fill="#efe9de"/></svg>
-      <span class="brand-name">Sky<em>line</em></span>
+async function rail(active) {
+  const s = state.session;
+  const r = $('#rail');
+  if (!s) { r.hidden = true; return; }
+  r.hidden = false;
+  const role = s.user.role;
+  let pending = 0;
+  if (role === 'officer') pending = (await api('/api/officer/approvals?status=pending', { quiet: true }).catch(() => [])).length;
+  const st = state.status || {};
+  const scopeCard = role === 'university' && s.university
+    ? `<div class="tenant"><span>University</span><b>${esc(s.university.name)}</b><span>Aggregates across colleges</span></div>`
+    : `<div class="tenant"><span>${esc(s.tenant.code)} · ${role === 'dept' ? `${esc(s.user.dept)} department` : 'college tenant'}</span><b>${esc(s.tenant.name)}</b><span>${esc(s.tenant.city)} · data isolated</span></div>`;
+  r.innerHTML = `
+    <a class="brand" href="#/" aria-label="Skyline Campus">
+      <svg class="brand-mark" viewBox="0 0 32 32"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset="1" stop-color="#6366F1"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#bm)"/><rect x="7" y="15" width="4.5" height="10" rx="2" fill="#fff" opacity=".75"/><rect x="13.75" y="8" width="4.5" height="17" rx="2" fill="#fff"/><rect x="20.5" y="12" width="4.5" height="13" rx="2" fill="#fff" opacity=".88"/></svg>
+      <span class="brand-name">Skyline<small>CAMPUS</small></span>
     </a>
-    <ol class="nav">
-      ${STEPS.map((s, i) => `<li><a href="#${s.id}" class="${active === s.id ? 'active' : ''} ${isDone(s.id) ? 'done' : ''} ${isLocked(s.id) ? 'locked' : ''}" ${active === s.id ? 'aria-current="page"' : ''}>
-        <span class="num">${String(i + 1).padStart(2, '0')}</span><span class="lbl">${s.label}</span><span class="tick">${isDone(s.id) ? '●' : ''}</span></a></li>`).join('')}
-    </ol>
-    ${r != null ? `<div class="rail-meter"><div class="lbl"><span>Readiness</span><span>${esc(role?.name || '')}</span></div><div class="val">${r}%</div><div class="bar"><i style="width:${r}%"></i></div></div>` : ''}
+    ${scopeCard}
+    <ul class="nav">${NAV[role].map(([id, label, ic]) => `<li><a href="#/${PREFIX[role]}/${id}" class="${active === id ? 'active' : ''}">${icon(ic)}<span class="lbl">${label}</span>${id === 'approvals' && pending ? `<span class="count">${pending}</span>` : '<span></span>'}</a></li>`).join('')}</ul>
     <div class="rail-foot">
-      <div class="ai-pill ${aiStatus.ai ? 'on' : ''}" title="${aiStatus.ai ? 'Live AI via the Anthropic API' : 'Add ANTHROPIC_API_KEY on the server to enable Claude'}">
-        <span class="dot"></span><span>${aiStatus.ai ? `${esc(modelLabel())} · live` : 'Local engine · offline AI'}</span></div>
-      <button class="link-btn" id="resetBtn">Reset my journey</button>
+      <div class="ctx" style="flex-direction:column;align-items:stretch">
+        <span class="pill ${st.graph?.connected ? 'on' : ''}" title="Skill knowledge graph"><i></i>${st.graph?.engine === 'neo4j' ? `Neo4j graph${st.graph.nodes ? ` · ${st.graph.nodes} nodes` : ''}` : 'SQL graph'}</span>
+        <span class="pill ${st.ai ? 'on' : ''}" title="Agent reasoning"><i></i>${st.ai ? esc(st.model) : 'Local AI agents'}</span>
+        <span class="pill ${st.automation?.provider === 'n8n' ? 'on' : ''}" title="Outbound automation"><i></i>${st.automation?.provider === 'n8n' ? 'n8n automation' : 'Automation log'}</span>
+      </div>
+      <div class="who"><span class="avatar ${role}">${esc(initials(s.user.name))}</span><div style="min-width:0;flex:1"><b style="font-size:13.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.user.name)}</b><span class="small muted">${esc(role === 'recruiter' ? s.user.org : ROLE_LABEL[role])}</span></div>
+        <button class="icon-btn" id="account" title="Account" aria-label="Account settings" style="padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${I.cog}"/></svg></button></div>
+      <button class="link-btn" id="logout">Sign out</button>
     </div>`;
-  $('#resetBtn').onclick = async () => {
-    if (await confirmBox('Reset everything and start over?', { ok: 'Reset', danger: true })) { resetAll(); toast('Fresh start ✦', 'ink'); go('home'); }
+  $('#logout').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); state.session = null; go('#/'); };
+  $('#account').onclick = async () => {
+    const res = await modal(`<form><p class="eyebrow">Account</p><h3 class="h3" style="margin-bottom:6px">${esc(s.user.name)}</h3><p class="small muted" style="margin:0 0 14px">${esc(s.user.email || '')} · ${esc(ROLE_LABEL[role])}</p>
+      <div class="stack" style="gap:10px"><div class="field"><label>Current password</label><input class="input" type="password" name="current" autocomplete="current-password"></div><div class="field"><label>New password</label><input class="input" type="password" name="next" autocomplete="new-password" placeholder="8+ characters, letters and a number"></div></div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn btn-sm" data-v="cancel">Close</button><button type="button" class="btn btn-primary btn-sm" data-v="save">Change password</button></div></form>`);
+    if (!res) return;
+    await api('/api/auth/password', { method: 'POST', body: res.form });
+    toast('Password changed', 'ink');
   };
 }
 
-let cleanup = null;
-let navToken = 0;
 async function route() {
-  let name = (location.hash.replace(/^#\/?/, '') || 'home').split('?')[0];
-  if (!VIEWS[name]) name = 'home';
-  if (isLocked(name)) {
-    const to = NEEDS[name] === 'profile' ? 'onboard' : state.profile ? 'discover' : 'onboard';
-    toast(NEEDS[name] === 'profile' ? 'Build your profile first.' : 'Pick a target career first.', 'ink');
-    location.replace(`#${to}`);
-    return;
-  }
-  try { cleanup?.(); } catch (e) { console.warn(e); }
-  cleanup = null;
-  const root = $('#view');
-  root.classList.remove('enter');
-  root.innerHTML = '';
-  document.body.dataset.view = name;
-  renderRail(name);
+  const token = ++state.token;
+  state.cleanups.splice(0).forEach((f) => { try { f(); } catch { /* ignore */ } });
+  const [, prefix, page] = (location.hash.match(/^#\/(\w)\/([\w-]+)/) || []);
+  if (!state.session) await loadSession();
+  const view = $('#view');
+  const ctx = { session: state.session, status: state.status, go, alive: () => token === state.token, onLeave: (f) => state.cleanups.push(f), refreshRail: () => rail(page), reloadSession: loadSession };
+  document.body.dataset.view = state.session ? 'app' : 'home';
+  if (!state.session) { $('#rail').hidden = true; view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter'); return login.render(view, ctx); }
+  const role = state.session.user.role;
+  const want = PREFIX[role];
+  const pages = NAV[role].map(([id]) => id);
+  if (prefix !== want || !pages.includes(page)) return go(`#/${want}/${pages[0]}`);
+  await rail(page);
+  view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
   window.scrollTo(0, 0);
-  void root.offsetWidth;
-  root.classList.add('enter');
-  try {
-    const token = ++navToken;
-    const ctx = { go, refresh: () => renderRail(name), openMentor, alive: () => token === navToken };
-    cleanup = (await VIEWS[name].render(root, ctx)) || null;
-    if (token !== navToken) { try { cleanup?.(); } catch { /* ignore */ } cleanup = null; }
-  } catch (err) {
-    console.error(err);
-    root.innerHTML = `<div class="empty"><h2 class="h2">Something went <em>sideways.</em></h2><p class="lede" style="margin:12px auto">${esc(err.message)}</p><a class="btn" href="#home">Back home</a></div>`;
-  }
+  try { await VIEWS[role][page](view, ctx); }
+  catch (e) { if (ctx.alive()) { console.error(e); view.innerHTML = `<div class="empty"><h2 class="h2">Something went wrong</h2><p class="muted">${esc(e.message)}</p></div>`; } }
 }
 
-/* ---------------- mentor chat ---------------- */
-function mentorContext() {
-  const p = state.profile || {};
-  const ctx = {
-    student: {
-      name: p.name, education: [p.degree, p.year].filter(Boolean).join(', '),
-      interests: (p.interests || []).map((i) => INTEREST_MAP[i]?.name),
-      hoursPerWeek: p.hours, timelineWeeks: p.weeks,
-    },
-  };
-  if (state.target) {
-    const lv = currentLevels(state);
-    const g = analyzeGap(state.target, lv);
-    ctx.targetRole = ROLE_MAP[state.target].name;
-    ctx.readinessPercent = g.readiness;
-    ctx.skills = g.rows.map((r) => ({ skill: r.name, have: r.have, need: r.need }));
-    ctx.topGaps = g.gaps.slice(0, 4).map((r) => r.name);
-  }
-  if (state.roadmap) {
-    const st = roadmapStats(state.roadmap);
-    const upcoming = [];
-    state.roadmap.phases.forEach((ph) => ph.tasks.forEach((t) => { if (!t.done && upcoming.length < 4) upcoming.push(`${t.title} (${SKILL_MAP[t.skill]?.name}, ${t.hours}h, ${ph.title})`); }));
-    ctx.roadmap = {
-      progress: `${st.done}/${st.total} tasks, ${st.doneHours}/${st.hours} hours`,
-      phases: state.roadmap.phases.map((ph) => `Weeks ${ph.startWeek}-${ph.endWeek}: ${ph.title}`),
-      nextTasks: upcoming,
-    };
-  }
-  const built = Object.values(state.built || {}).map((b) => b.title);
-  if (built.length) ctx.projectsBuilt = built;
-  const ses = state.interview?.sessions || [];
-  if (ses.length) ctx.interviewAverage = (ses.reduce((s, x) => s + x.score, 0) / ses.length).toFixed(1);
-  return ctx;
-}
-
-const SUGGEST = ['What should I do today?', 'Am I on track?', 'Explain my biggest gap', 'Which project should I build?', 'How do I prepare for interviews?'];
-
-function renderLog() {
-  const log = $('#mentorLog');
-  const name = state.profile?.name ? `, ${esc(state.profile.name)}` : '';
-  const greet = `<div class="msg bot"><p>Hi${name} 👋 I'm your Skyline mentor. I can see your profile, skill gaps and roadmap — ask me what to do next, whether you're on track, or how to prepare for interviews.</p></div>`;
-  log.innerHTML = greet + state.chat.map((m) => `<div class="msg ${m.role === 'user' ? 'user' : 'bot'}">${m.role === 'user' ? `<p>${esc(m.content)}</p>` : md(m.content)}</div>`).join('');
-  log.scrollTop = log.scrollHeight;
-  $('#mentorSuggest').innerHTML = SUGGEST.map((s) => `<button class="chip" type="button">${s}</button>`).join('');
-  $('#mentorSuggest').querySelectorAll('button').forEach((b) => (b.onclick = () => sendMentor(b.textContent)));
-}
-
-let sending = false;
-async function sendMentor(text) {
-  text = text.trim();
-  if (!text || sending) return;
-  sending = true;
-  state.chat.push({ role: 'user', content: text });
-  renderLog();
-  const log = $('#mentorLog');
-  const bubble = document.createElement('div');
-  bubble.className = 'msg bot typing';
-  log.appendChild(bubble);
-  log.scrollTop = log.scrollHeight;
-  let reply = '';
-  if (aiStatus.ai) {
-    try {
-      reply = await aiChat(state.chat.slice(-12), mentorContext(), (t) => { bubble.innerHTML = md(t); log.scrollTop = log.scrollHeight; });
-    } catch (e) { console.warn('[mentor] AI failed, using local engine', e); reply = ''; }
-  }
-  if (!reply) {
-    await new Promise((r) => setTimeout(r, 450));
-    reply = mentorReply(state, text);
-    bubble.innerHTML = md(reply);
-  }
-  bubble.classList.remove('typing');
-  state.chat.push({ role: 'assistant', content: reply });
-  if (state.chat.length > 40) state.chat.splice(0, state.chat.length - 40);
-  save();
-  renderLog();
-  sending = false;
-}
-
-function initMentor() {
-  const panel = $('#mentor');
-  $('#mentorFab').onclick = () => {
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) { renderLog(); $('#mentorInput').focus(); }
-  };
-  $('#mentorClose').onclick = () => { panel.hidden = true; };
-  $('#mentorForm').onsubmit = (e) => {
-    e.preventDefault();
-    const inp = $('#mentorInput');
-    sendMentor(inp.value);
-    inp.value = '';
-  };
-}
-export function openMentor(prompt) {
-  $('#mentor').hidden = false;
-  renderLog();
-  if (prompt) sendMentor(prompt);
-}
-
-/* ---------------- boot ---------------- */
 window.addEventListener('hashchange', route);
-window.addEventListener('skyline:ai-status', () => renderRail(document.body.dataset.view));
-initMentor();
-checkStatus().finally(route);
+window.addEventListener('skyline:session', async () => { await loadSession(); route(); });
+route().catch((e) => toast(esc(e.message), 'orange'));

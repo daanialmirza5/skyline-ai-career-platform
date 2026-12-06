@@ -106,6 +106,22 @@ export const SKILLS = [
   { id: 'communication', name: 'Communication & Storytelling', cat: 'Soft skills', order: 3,
     tasks: ['Learn structured writing and presenting (STAR, pyramid principle)', 'Write 4 project write-ups and present one to peers', 'Record a 3-minute demo video of your best project'],
     res: [['Google Technical Writing', 'https://developers.google.com/tech-writing'], ['Toastmasters', 'https://www.toastmasters.org/']] },
+  // ---- campus-placement skills (Skyline Campus) ----
+  { id: 'java', name: 'Java', cat: 'Programming', order: 1,
+    tasks: ['Learn classes, interfaces, collections and exceptions', 'Solve 20 problems using ArrayList, HashMap and streams', 'Build a console app with layered packages and unit tests'],
+    res: [['Dev.java — Learn', 'https://dev.java/learn/'], ['MOOC.fi Java Programming', 'https://java-programming.mooc.fi/']] },
+  { id: 'cpp', name: 'C / C++', cat: 'Programming', order: 1,
+    tasks: ['Learn pointers, references, memory and the STL', 'Solve 20 problems with vector, map, set and priority_queue', 'Implement a small library (string/vector) with tests'],
+    res: [['learncpp.com', 'https://www.learncpp.com/'], ['cppreference', 'https://en.cppreference.com/']] },
+  { id: 'oop', name: 'Object-Oriented Design', cat: 'Programming', order: 3,
+    tasks: ['Learn encapsulation, inheritance, polymorphism and SOLID', 'Refactor a procedural project into clean classes', 'Design a parking-lot or library system and explain trade-offs'],
+    res: [['Refactoring.Guru design patterns', 'https://refactoring.guru/design-patterns'], ['SOLID principles (DigitalOcean)', 'https://www.digitalocean.com/community/conceptual-articles/s-o-l-i-d-the-first-five-principles-of-object-oriented-design']] },
+  { id: 'os', name: 'Operating Systems', cat: 'Infrastructure', order: 3,
+    tasks: ['Learn processes, threads, scheduling, deadlocks and memory', 'Solve 15 OS interview questions with worked examples', 'Write a producer–consumer program with proper synchronisation'],
+    res: [['OSTEP (free book)', 'https://pages.cs.wisc.edu/~remzi/OSTEP/'], ['GeeksforGeeks OS interview questions', 'https://www.geeksforgeeks.org/operating-systems/']] },
+  { id: 'aptitude', name: 'Quantitative Aptitude', cat: 'Soft skills', order: 1,
+    tasks: ['Revise percentages, ratios, time-and-work and speed-distance', 'Take 3 timed 30-question aptitude sets', 'Review every wrong answer and log the shortcut you missed'],
+    res: [['IndiaBIX Aptitude', 'https://www.indiabix.com/aptitude/questions-and-answers/'], ['Khan Academy Arithmetic', 'https://www.khanacademy.org/math/arithmetic']] },
 ];
 export const SKILL_MAP = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
 
@@ -258,6 +274,11 @@ export const QUIZ = {
   figma: [Q('Figma Auto Layout is closest to which CSS concept?', ['Floats', 'Flexbox', 'Tables', 'Absolute positioning'], 1), Q('Figma components help you…', ['Reuse consistent UI elements', 'Export production code', 'Run user tests', 'Animate in 3D'], 0)],
   ux_research: [Q('The main goal of a usability test is to…', ['Ask users which features they want', 'Observe users attempting real tasks', 'Sell the product', 'Test server speed'], 1), Q('A persona is…', ["A real customer's private data", 'A research-based archetype of a target user', 'A marketing slogan', 'A UI component'], 1)],
   git: [Q('Which command creates a branch and switches to it?', ['git branch -d feature', 'git switch -c feature', 'git merge feature', 'git push feature'], 1), Q('What does git pull do?', ['Uploads commits', 'Fetches and integrates remote changes', 'Deletes the remote', 'Stages all files'], 1)],
+  java: [Q('Which collection keeps keys unique and gives O(1) average lookup?', ['ArrayList', 'HashMap', 'LinkedList', 'TreeSet'], 1), Q('What does the final keyword on a class mean?', ['It cannot be instantiated', 'It cannot be subclassed', 'All methods are static', 'It is garbage-collected first'], 1)],
+  cpp: [Q('What does std::vector::push_back do when capacity is full?', ['Throws an error', 'Reallocates to a larger buffer and copies/moves elements', 'Overwrites the first element', 'Creates a linked list'], 1), Q('A reference in C++ …', ['Can be reseated to another object', 'Must be bound when declared and cannot be null', 'Is the same as a pointer to pointer', 'Is always const'], 1)],
+  oop: [Q('Polymorphism lets you…', ['Hide data from other classes', 'Call the same method name with behaviour chosen by the object type', 'Create many objects', 'Avoid inheritance'], 1), Q('The Single Responsibility Principle says a class should…', ['Have one reason to change', 'Have one method', 'Be used once', 'Inherit from one class'], 0)],
+  os: [Q('A deadlock needs which condition?', ['Pre-emption of resources', 'Circular wait', 'Unlimited resources', 'A single process'], 1), Q('Threads of the same process share…', ['Nothing', 'Address space and open files', 'Only the stack', 'Only registers'], 1)],
+  aptitude: [Q('A price rises 20% then falls 20%. Net change?', ['0%', '4% decrease', '4% increase', '2% decrease'], 1), Q('A does a job in 10 days and B in 15. Together they take…', ['12 days', '6 days', '25 days', '5 days'], 1)],
   communication: [Q('STAR stands for…', ['Skill, Task, Action, Review', 'Situation, Task, Action, Result', 'Start, Think, Act, Repeat', 'Story, Theme, Arc, Resolution'], 1), Q('A project write-up should lead with…', ['The tech-stack list', 'The problem and its impact', 'Your hobbies', 'Code snippets'], 1)],
 };
 

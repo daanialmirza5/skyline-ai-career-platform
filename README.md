@@ -1,211 +1,185 @@
 <div align="center">
 
-# Skyline
+# Skyline Campus
 
-### Build your career skyline.
+### Placements, built on proof.
 
-**An AI-powered career development platform that maps a student's skills as a 3D city, measures the gap to their dream tech role, builds an adaptive week-by-week plan to close it, and then gets them ready to apply.**
+**An agentic placement-intelligence platform for colleges. It turns student evidence (repositories, tests, mock drives, mentor reviews) into a verified skill graph, closes skill gaps before hiring season, and runs campus drives with explainable, fair and auditable decisions. Every college is a fully isolated tenant.**
 
-[![Live demo](https://img.shields.io/badge/Live%20demo-skyline--tan--iota.vercel.app-ff5a1f?style=for-the-badge)](https://skyline-tan-iota.vercel.app)
-[![CI](https://github.com/daanialmirza5/skyline-ai-career-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/daanialmirza5/skyline-ai-career-platform/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-171614.svg)](LICENSE)
-![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-3c873a)
-![three.js](https://img.shields.io/badge/three.js-r160-3048e8)
+![Node](https://img.shields.io/badge/Node.js-22-3c873a)
+![Neo4j](https://img.shields.io/badge/Neo4j-5.26-018bff)
+![n8n](https://img.shields.io/badge/n8n-3.x-ea4b71)
 ![Claude](https://img.shields.io/badge/AI-Anthropic%20Claude-d97757)
+![three.js](https://img.shields.io/badge/three.js-r160-6366f1)
+![Credentials](https://img.shields.io/badge/Open%20Badges%203.0-Ed25519-14b8a6)
+![Tests](https://img.shields.io/badge/tests-12%20unit%20%2B%2059%20API-10b981)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0f172a.svg)](LICENSE)
 
-[**Live app**](https://skyline-tan-iota.vercel.app) ·
-[**Demo video**](https://drive.google.com/ADD-YOUR-LINK-HERE) ·
-[**Live-AI build on claude.ai**](https://claude.ai/artifact/6QkGMf7w4rwRvZuATLpDSX) ·
-[**Screenshots**](#screenshots)
+Built for **Quasar 5.0 · PS03 EdTech: Agentic Placement Intelligence Platform** (VPPCOE & VA, Mumbai)
 
-<img src="docs/screenshots/01-home.png" alt="Skyline home page with a 3D clay city where every tower is a skill" width="900">
+<img src="docs/screenshots/01-login.png" alt="Skyline Campus sign-in with a calm 3D campus" width="900">
 
 </div>
-
-> **Try it in one minute:** open the [live app](https://skyline-tan-iota.vercel.app) and click **Try a demo student** to walk the whole journey with the example student from the problem statement.
 
 ---
 
 ## Contents
 
 - [The problem](#the-problem)
-- [Our answer](#our-answer)
+- [What Skyline Campus does](#what-skyline-campus-does)
 - [Screenshots](#screenshots)
-- [The journey](#the-journey-9-steps--ai-mentor)
-- [What makes it different](#what-makes-it-different)
-- [How AI is used](#how-ai-is-used)
+- [Every essential requirement, mapped](#every-essential-requirement-mapped)
 - [Architecture](#architecture)
+- [How the hard parts work](#how-the-hard-parts-work)
 - [Getting started](#getting-started)
-- [Deployment](#deployment)
+- [Deploy](#deploy)
+- [Testing](#testing)
 - [Project structure](#project-structure)
-- [Tools, APIs and services](#tools-apis-and-services)
-- [Privacy](#privacy)
+- [Privacy, security and fairness](#privacy-security-and-fairness)
 - [Author](#author)
-- [License](#license)
 
 ---
 
 ## The problem
 
-Students learn from scattered resources, follow generic roadmaps and get unstructured advice. They spend months learning with no clear direction and no way to tell whether they're making real progress toward a job.
+Training & Placement cells run placements on static PDF resumes, spreadsheet eligibility filters and reactive training. Skills are **claimed, not proven**. Drives clash. Training starts after the hiring season has begun. Nobody can explain why a student was or wasn't shortlisted. The India Skills Report 2026 puts graduate employability at **56.35%**. The problem is **match, not volume**.
 
-## Our answer
+## What Skyline Campus does
 
-Skyline turns *"I don't know what to do"* into a visible, structured path:
-
-> **Where you stand → where you want to go → what to do next → get hired.**
-
-Each skill is a **tower** in a 3D clay city. The target role casts **orange ghost towers** at the height it requires, and the empty space between the two is the skill gap. Every roadmap task a student finishes **makes the matching tower taller in real time**, and readiness, milestones and the plan update with it.
+| Role | What they get |
+|---|---|
+| **Student** | <ul><li>A self-filling profile (GitHub, LeetCode, certificates, labs) where every skill carries a state: **Claimed → Observed → Evidence-linked → Verified → Expired**.</li><li>**Best-fit target companies**, each with its own skill gap.</li><li>A **Prove-it** integrity check on their own code.</li><li>A 3-round **Mock Drive** with a personal report.</li><li>A **learning path** whose tasks create new evidence.</li><li>Eligibility with plain-language reasons, and an appeal option.</li><li>**Signed, portable credentials**.</li><li>A one-click resume.</li><li>Full consent control and the right to erasure.</li></ul> |
+| **T&P officer** | <ul><li>A cohort dashboard with a **3D Campus Skyline**, the six KPIs from the PS, mock-drive analytics and before/after charts.</li><li>Four **AI agents**: industry skill-gap profiler, placement predictor, drive scheduler that reads recruiter email, and a shortlisting agent.</li><li>A **human-approval queue**.</li><li>**Versioned eligibility rules** with reproducible decisions, plus a clash-free drive calendar.</li><li>**Question-bank management**.</li><li>**n8n** outreach with reply tracking.</li><li>Cohort **reports (Excel/PDF)** and **NAAC/NIRF** export.</li><li>**Four-fifths fairness** monitoring and a **hash-chained audit trail**.</li></ul> |
+| **Head of department** | The same views, scoped by the server to one branch: dashboard, students, attestations and report. |
+| **University admin** | A cross-college placement-health overview built from **aggregates only**, with no student-level data. |
+| **Recruiter** | <ul><li>Officer-approved search by **verified** skill on a **Neo4j** knowledge graph, with reason codes and links to proof.</li><li>Saved requirements, a shortlist with structured feedback, and interview requests that the T&P officer approves.</li></ul> |
 
 ---
 
 ## Screenshots
 
-### 3D skill gap: your skyline vs. the role
-
-<img src="docs/screenshots/06-skill-skyline.png" alt="3D skill skyline: blue towers show the student's level, orange ghost towers show what the role needs" width="100%">
-
-### Discover and compare careers
+### Students: verified skill graph
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/03-discover.png" alt="Career orbit: 11 tech careers orbit the student, sized by match"></td>
-    <td width="50%"><img src="docs/screenshots/04-compare.png" alt="Side-by-side comparison of two career paths"></td>
+    <td width="50%"><img src="docs/screenshots/03-student-profile.png" alt="Student skill graph with 3D gap skyline"></td>
+    <td width="50%"><img src="docs/screenshots/16b-target-companies.png" alt="Best-fit target companies with per-company skill gap"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Career orbit:</b> the closer and bigger a gem, the better the fit, with an AI explanation of why</sub></td>
-    <td align="center"><sub><b>Compare two paths:</b> match, readiness, time to job-ready, demand, salary and shared skills</sub></td>
+    <td align="center"><sub><b>Skill graph:</b> five evidence states, the 3D gap to the target role, and connected sources</sub></td>
+    <td align="center"><sub><b>Target companies:</b> ranked by proven match, each with its own gap</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/05-proveit-challenge.png" alt="Prove-it challenge from the student's own repository"></td>
+    <td width="50%"><img src="docs/screenshots/16c-credentials.png" alt="Signed Open Badges 3.0 credential verified in the browser"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Prove-it:</b> a live change to a real function from the student's own repo</sub></td>
+    <td align="center"><sub><b>Portable credentials:</b> Ed25519-signed and verifiable by anyone</sub></td>
   </tr>
 </table>
 
-### Onboarding and skill check
+### Students: mock drive → report → learning path
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/02-onboarding.png" alt="Onboarding card deck with resume skill extraction"></td>
-    <td width="50%"><img src="docs/screenshots/05-skill-check.png" alt="Adaptive skill check on 3D flip cards"></td>
+    <td width="50%"><img src="docs/screenshots/08-mock-aptitude.png" alt="Aptitude round, unique per student"></td>
+    <td width="50%"><img src="docs/screenshots/09-mock-machine.png" alt="Machine test in a sandbox"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Onboarding deck:</b> paste a resume and AI extracts skills and levels</sub></td>
-    <td align="center"><sub><b>Skill check:</b> an adaptive quiz turns self-ratings into verified levels</sub></td>
+    <td width="50%"><img src="docs/screenshots/11-mock-report.png" alt="Personal mock drive report"></td>
+    <td width="50%"><img src="docs/screenshots/12-learning-path.png" alt="Learning path that creates new proof"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/14-student-drives.png" alt="Eligibility with reasons and appeal"></td>
+    <td width="50%"><img src="docs/screenshots/16-privacy.png" alt="Privacy, consent and erasure"></td>
   </tr>
 </table>
 
-### Personalised, adaptive roadmap
+### T&P officer
+
+<img src="docs/screenshots/17-officer-dashboard.png" alt="Officer dashboard with KPIs, 3D Campus Skyline and mock-drive analytics" width="100%">
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/07-roadmap.png" alt="Roadmap phases with tasks and a live mini skyline"></td>
-    <td width="50%"><img src="docs/screenshots/08-roadmap-table.png" alt="Roadmap table view: timeline, learning focus, suggested activity, milestone"></td>
+    <td width="50%"><img src="docs/screenshots/19-agent-skillgap.png" alt="Industry skill-gap profiler agent"></td>
+    <td width="50%"><img src="docs/screenshots/20-agent-predictor.png" alt="Placement predictor"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Roadmap:</b> ticking a task grows the matching tower live</sub></td>
-    <td align="center"><sub><b>Table view:</b> the exact format from the problem statement</sub></td>
+    <td width="50%"><img src="docs/screenshots/21-agent-email.png" alt="Drive scheduler reading a recruiter email"></td>
+    <td width="50%"><img src="docs/screenshots/23-approvals.png" alt="Human-in-the-loop approval queue"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/09-this-week.png" alt="This week planner with calendar export"></td>
-    <td width="50%"><img src="docs/screenshots/10-projects.png" alt="Starter, Builder and Showcase project recommendations"></td>
+    <td width="50%"><img src="docs/screenshots/25-drive-rules.png" alt="Versioned eligibility rules and reproducible decisions"></td>
+    <td width="50%"><img src="docs/screenshots/28-mock-setup.png" alt="Question-bank management"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>This week:</b> the next 10 hours scheduled, exportable to a calendar</sub></td>
-    <td align="center"><sub><b>Projects:</b> tagged with the gaps each one closes</sub></td>
+    <td width="50%"><img src="docs/screenshots/32-reports.png" alt="Cohort report and NAAC/NIRF export"></td>
+    <td width="50%"><img src="docs/screenshots/30-fairness.png" alt="Four-fifths fairness monitor"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/31-audit.png" alt="Hash-chained audit trail"></td>
+    <td width="50%"><img src="docs/screenshots/29-outreach.png" alt="n8n outreach and reply tracking"></td>
   </tr>
 </table>
 
-### Progress, interview prep and opportunities
+### HOD, university and recruiter
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/11-progress.png" alt="Progress dashboard: readiness, tasks, streak, XP and readiness over time"></td>
-    <td width="50%"><img src="docs/screenshots/12-checkin-achievements.png" alt="Weekly check-in, achievements and shareable Skyline card"></td>
+    <td width="50%"><img src="docs/screenshots/37-hod-dashboard.png" alt="Department-scoped dashboard"></td>
+    <td width="50%"><img src="docs/screenshots/38-university-overview.png" alt="University cross-college overview"></td>
   </tr>
   <tr>
-    <td align="center"><sub><b>Progress:</b> readiness over time, skill growth, streaks and milestones</sub></td>
-    <td align="center"><sub><b>Weekly check-in</b> that re-plans the roadmap, plus 12 achievements and a share card</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/13-interview.png" alt="AI mock interview with a score out of 10"></td>
-    <td width="50%"><img src="docs/screenshots/14-job-match.png" alt="Job post match against verified skill levels"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Mock interview:</b> role-specific questions scored out of 10</sub></td>
-    <td align="center"><sub><b>Job match:</b> paste any post and see exactly how you match</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/15-resume-review.png" alt="Resume review with score, strengths and fixes"></td>
-    <td width="50%"><img src="docs/screenshots/16-mentor.png" alt="AI mentor chat that knows the student's journey"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>Resume review:</b> an ATS-style score with concrete fixes</sub></td>
-    <td align="center"><sub><b>AI mentor:</b> a chat that can see the profile, gaps and plan</sub></td>
+    <td width="50%"><img src="docs/screenshots/34-recruiter-search.png" alt="Recruiter verified-talent search"></td>
+    <td width="50%"><img src="docs/screenshots/35-recruiter-shortlist.png" alt="Recruiter requirements and shortlist"></td>
   </tr>
 </table>
-
-### Works on phones
-
-<p align="center">
-  <img src="docs/screenshots/17-mobile-skyline.png" alt="Skill skyline on a phone" width="260">
-  &nbsp;&nbsp;
-  <img src="docs/screenshots/18-mobile-roadmap.png" alt="Roadmap on a phone" width="260">
-</p>
 
 ---
 
-## The journey (9 steps + AI mentor)
+## Every essential requirement, mapped
 
-| # | Step | What happens | Hackathon requirement |
-|---|------|--------------|-----------------------|
-| 01 | **Profile** | A five-card 3D onboarding deck: education, interests, skills (self-rated 1–5), goal, weekly hours and timeline. **Paste a resume and AI extracts the skills.** | User onboarding |
-| 02 | **Discover paths** | All 11 tech careers **orbit the student in 3D**. The closer and bigger a gem, the better the match. AI explains *why* each path fits. **Compare two paths** side by side (match, readiness, time to job-ready, demand, salary, shared skills). | Discover career paths |
-| 03 | **Skill check** | A three-minute adaptive quiz on 3D flip cards. Claude writes questions pitched slightly above the student's self-rating, and the result is a **verified level** (40% self-rating + 60% quiz). | Assess skills |
-| 04 | **Skill gap · 3D** | The **3D Skill Skyline**: solid towers show the student's level and ghost towers show what the role needs. Gaps are ranked by priority (gap × importance), with readiness, hours to close and an AI gap analysis. | Identify skill gaps |
-| 05 | **Roadmap** | An AI plan that fits the student's exact hours per week and timeline: phases, concrete tasks, milestones, free resources and a capstone. Includes a **This week** schedule (with `.ics` calendar export), a **live mini-skyline**, a **"What if?" pace slider**, **Adapt my plan**, a table view and Markdown export. | Personalised roadmap |
-| 06 | **Projects** | AI-designed Starter / Builder / Showcase projects tagged with the gaps each one closes. "Mark as built" raises skill levels; "Add to roadmap" turns build steps into tasks. | Project recommendations |
-| 07 | **Progress** | Readiness over time, skill growth, streaks, XP and levels, activity heatmap, milestones, **12 achievements**, a **weekly check-in that re-plans the roadmap**, a **shareable Skyline card (PNG)** and **backup / restore**. | Progress tracking |
-| 08 | **Interview prep** | An AI mock interviewer asks role-specific technical or behavioural questions, **scores each answer out of 10** and shows a model answer, alongside role-specific career guidance. | Prepare for opportunities |
-| 09 | **Opportunities** | **Job match:** paste any job post and see a match % against verified levels, with missing skills addable to the roadmap in one click. **Resume review:** an ATS-style score, missing keywords and rewritten bullets. **Resume builder:** bullets written only from completed work. **Where to apply:** curated job boards and a strategy based on readiness. | Prepare for opportunities · Career guidance |
-| ✦ | **AI mentor** | A streaming chat mentor that can see the student's profile, gaps, roadmap and progress. | AI integration |
+### Students dashboard
 
-The sample inputs and outputs in the problem statement work end to end. The demo student is Example 1 (B.Tech CSE, 2nd year, interested in AI and problem solving, knows Python and basic maths, unsure of goal). It produces **AI/ML Engineer + Data Scientist** as recommendations and a 12-week, 10-hours-per-week roadmap in the exact *Timeline · Learning Focus · Suggested Activity* format (click **Table view**).
+| PS requirement | Where it lives |
+|---|---|
+| Student skill profile that fills itself; resume in one click; no PDF upload | `My skill graph` (GitHub, LeetCode, certificates, labs) · `One-click resume` |
+| Safe code import: read-only, withdraw any time, non-repo proof accepted | Read-only GitHub with explicit consent · `Privacy → Withdraw & delete` · certificates, labs, competitions |
+| Skill proof check: Claimed → Verified → Expired | `src/skills.js` state machine, 12-month validity |
+| **Target companies + skill gap** | `Target companies`: ranked by proven match against each company's drives and job posts, with that company's gap |
+| Mock drive (30 aptitude Qs, unique per student; 2 coding Qs × 10 marks; interview) + report | `Mock drive`: seeded generators plus the college's own questions, a sandboxed machine test with hidden tests, and a report |
+| Personal learning path that creates new proof, then a retake | `Learning path` |
+| My drives + eligibility (which rule failed, appeal) | `Drives & eligibility` |
+| My privacy + consent, why every score was given | `Privacy & consent`: toggles, revoke, export, **erase**, access log, plain-language reasons |
 
----
+### Admin dashboard
 
-## What makes it different
+| PS requirement | Where it lives |
+|---|---|
+| Cohort dashboard + reports, **download as PDF/Excel** | `Cohort dashboard` · `Reports`: per-round mock averages, top weak topics, students needing help, Excel (CSV) and print-to-PDF |
+| Industry skill-gap profiler agent | `AI agents → Industry skill-gap profiler` |
+| Predictive placement analytics agent | `AI agents → Placement predictor` (logistic regression, holdout AUC, explanation for each student) |
+| **Mock drive setup: officer manages the question banks** | `Mock drive setup`: switch aptitude topics on/off, add MCQs, add coding problems (gated by a sandbox check of a reference solution), review AI interview questions |
+| Bulk mailing with tracked replies | `Outreach (n8n)` |
+| Drive management + auto-allocation from recruiter email | `Drives & rules` · `AI agents → Drive scheduler` (also through the n8n inbox) |
+| Eligibility rules, versioned and appealable | `Drives & rules` |
+| Recruiter candidate search, no secret scores | Recruiter portal · Neo4j Cypher with reason codes |
+| AI helps, human decides | `Approvals` queue, with every AI action logged |
+| Fairness check | `Fairness & audit` (four-fifths rule) |
+| Accreditation reporting suite | `Reports → NAAC / NIRF` |
+| **Roles: university, college, department, officer; separate data per college** | Five roles (student, officer, **HOD**, recruiter, **university admin**) · tenant from the signed session · cross-tenant leak tests |
 
-1. **The skill gap is something you see.** The 3D Skill Skyline replaces a table of numbers.
-2. **The plan reacts as you work.** Every task completed, project built or job-match gap added updates one shared skill model, and the 3D towers grow immediately.
-3. **Adaptive by design.** *Adapt my plan*, the *What if?* pace slider and the **weekly check-in** (actual hours, how it felt, blockers) send real progress back to Claude, which rebuilds the remaining weeks.
-4. **Hybrid intelligence.** An explainable engine computes the numbers (match %, gap priority, readiness, hours to close) and Claude reasons on top of them. The AI stays grounded in real figures, and **every feature still works offline**.
-5. **From learning to hiring.** Job-post matching, resume review and resume building close the loop to a real application.
-6. **Verified, not assumed.** An AI-generated skill check replaces self-reported guesses before any plan is made.
+### Also from the PS's business requirements
 
----
-
-## How AI is used
-
-Skyline uses **Anthropic Claude** in one of three modes, chosen automatically:
-
-| Mode | When | How |
-|---|---|---|
-| **Claude API** | The server has `ANTHROPIC_API_KEY` | `claude-opus-5-5` with **structured outputs**: every response must match a JSON schema whose skill and role fields are restricted to valid IDs. The mentor chat streams. Server-side refusal fallback is enabled. |
-| **Claude via claude.ai** | Opened as a claude.ai artifact | The same prompts run through the viewer's own Claude account (`window.claude` *sample* capability) and are parsed and validated in the browser. |
-| **Local engine** | No AI reachable | Deterministic, explainable algorithms answer every feature. |
-
-| Feature | What Claude does | Grounding passed in | Offline fallback |
-|---|---|---|---|
-| Resume reader | Extracts skills with levels, interests, degree and year | Allowed skill and interest IDs | Keyword and synonym matcher |
-| Career recommendation | Picks 2–3 paths with a personal *why*, next step, skills and an action | Engine match scores for all 11 roles | Rule-based insight |
-| Skill check | Writes 8 MCQs pitched above the student's self-rating | Top-weighted role skills | Curated 58-question bank |
-| Gap analysis | Existing skills, skills to develop, the main gap and next step | Per-skill have / need / weight, readiness, hours | Category-based analysis |
-| Roadmap and re-plans | 3–5 contiguous phases, tasks tagged to skills, hours that fit the budget | Gap rows, hours per week, weeks, progress and check-in notes | Priority-weighted planner |
-| Projects | Three original projects that close the student's gaps | Levels, gaps, interests | 33-project curated library |
-| Mock interview | Asks a question, then scores the answer 0–10 with feedback and a model answer | Role, levels, questions already asked | Key-point coverage grader |
-| Job match | Maps a job post's requirements to skills, levels and must-have / nice-to-have | The student's verified levels | Keyword extraction |
-| Resume review | Score out of 100, missing keywords, fixes, rewritten bullets | Role requirements, levels | Keyword, verb and metric heuristics |
-| Resume builder | Summary, bullets and a skills line from completed work only | Built projects, completed tasks | Templates |
-| Mentor chat | Streaming conversational guidance | Full profile, roadmap and progress | Intent-based local mentor |
-
-Every AI result carries a badge (**Claude** or **Local engine**) so it is always clear what produced it.
+| Requirement | Implementation |
+|---|---|
+| Portable verifiable credentials (Open Badges 3.0 / W3C VC) | `Credentials`: `OpenBadgeCredential` signed with Ed25519 (`eddsa-jcs-2022`). Public `/issuers/:college` key and `/api/public/verify-credential`. |
+| Integrity without unreliable AI detection | Prove-it: live modification, walkthrough questions, commit coherence, mentor attestation |
+| Tamper-evident audit trail | SHA-256 hash chain with one-click verification |
+| DPDP Act 2023 | Consent, purpose limits, retention notice, export, **erasure**, access transparency |
+| Per-tenant rate limits | API limiter (per user), login limiter (per IP + email), code-run limiter |
+| Recruiter requirements, shortlists, feedback | `Requirements & shortlist`; feedback is visible to the T&P officer |
 
 ---
 
@@ -213,116 +187,212 @@ Every AI result carries a badge (**Claude** or **Local engine**) so it is always
 
 ```mermaid
 flowchart LR
-  subgraph Browser
-    UI[Vanilla JS views + three.js 3D scenes]
-    ENG[Explainable engine<br/>matching · gap · planner · grader · job match]
-    P[Shared prompts + JSON schemas]
-    LS[(localStorage<br/>profile & progress)]
-    UI <--> ENG
-    UI <--> LS
+  subgraph Clients
+    S[Student]:::c
+    O[T&P officer / HOD]:::c
+    U[University]:::c
+    R[Recruiter]:::c
   end
-  subgraph Server [Node.js · Express on Vercel]
-    API["/api/ai · /api/chat · /api/status"]
+  subgraph App["Skyline Campus · Node.js 22 / Express 5"]
+    AUTH[Auth: scrypt passwords<br/>HMAC sessions · rate limits]
+    ENG[Engines<br/>skill state machine · eligibility · fairness · mock drive]
+    AG[Agents<br/>skill-gap · predictor · drive scheduler · shortlist]
+    Q[(Approval queue)]
+    AU[(Hash-chained audit)]
+    VC[Credentials<br/>Ed25519 · eddsa-jcs-2022]
+    OB[(Transactional outbox)]
+    SB[[Sandboxed code runner]]
   end
-  UI -- task + grounded numbers --> API
-  API -- structured outputs / streaming --> CLAUDE[(Anthropic Claude API<br/>claude-opus-5-5)]
-  P -. claude.ai artifact mode .-> VIEWER[(Claude via viewer account)]
-  ENG -. fallback .-> UI
+  DB[(SQLite / PostgreSQL<br/>tenant-scoped rows)]
+  NEO[(Neo4j<br/>skill knowledge graph)]
+  N8N[n8n<br/>email · inbox · replies]
+  GH[GitHub API]
+  CL[Claude API]
+  S & O & U & R --> AUTH --> ENG & AG
+  AG --> Q --> AU
+  ENG --> DB
+  ENG -. events .-> NEO
+  ENG --> VC
+  OB --> N8N --> AUTH
+  ENG --> SB
+  AUTH --> GH
+  AG -. optional .-> CL
+  classDef c fill:#14b8a6,color:#fff
 ```
 
-- **Frontend:** no build step. ES modules, [three.js](https://threejs.org/) r160 for the clay-style 3D scenes, CSS 3D transforms for the card deck, flip cards, extruded slabs and tilt, and a 2D canvas for the share card.
-- **Backend:** Express (Vercel zero-config). Keeps the API key on the server, validates tasks, rate-limits requests (40/min per IP) and streams the mentor chat.
-- **State:** stored in the student's browser with JSON backup and restore. No account needed.
+| Layer | Technology |
+|---|---|
+| Web app | Vanilla ES modules · calm design system (Plus Jakarta Sans, soft glass surfaces, teal→indigo) · **three.js** pastel 3D scenes |
+| Auth | scrypt password hashing with per-user salt · HMAC-signed HttpOnly sessions · college join codes · login/API/code-run rate limits |
+| API | **Node.js 22**, Express 5; the tenant and role come from the session only |
+| Data | `node:sqlite` with `tenant_id` on every table; portable to PostgreSQL + RLS |
+| Knowledge graph | **Neo4j 5**: (Student)-[:HAS_SKILL]->(Skill)<-[:REQUIRES]-(Role), Cypher talent search and leverage queries, background reconnect, hedged reads with SQL fallback |
+| Automation | **n8n 3.x** workflows: outbox delivery (secret-checked, SMTP-ready), recruiter inbox → drive agent, reply tracker |
+| AI | **Claude** (`claude-opus-5-5`) with structured outputs, plus deterministic local agents |
+| Credentials | Open Badges 3.0 / W3C VC 2.0, Ed25519, JCS canonicalisation, base58btc multikey |
+| Code sandbox | Separate process using Node's permission model, a fresh `vm` context, a 64 MB heap and timeouts |
+| ML | L2 logistic regression trained on alumni outcomes, 75/25 holdout, AUC about 0.77 |
+
+---
+
+## How the hard parts work
+
+**Evidence-gated verification** (`src/skills.js`). Only strong, fresh evidence verifies a skill: a Prove-it pass, a mentor or HOD attestation, or an assessment of at least 70%. Proof older than 12 months makes the skill *Expired*.
+
+**Prove-it without AI detection** (`src/proveit.js`). The check picks a real function from the student's repository and asks for a live input-validation change plus three walkthrough questions. It also scores commit-history coherence.
+
+**Unique aptitude papers** (`src/aptitude.js`). There are 15 seeded parametric generators plus the college's own questions, giving a different, reproducible paper per student. A stress test of 12,000 generated questions found no defects.
+
+**Machine test sandbox** (`src/coding.js`). Code runs in a permission-restricted child process. Each attempt keeps a snapshot of its tests, so re-grading stays reproducible. New college problems go live only after a reference solution passes all of their tests.
+
+**Reproducible eligibility** (`src/eligibility.js`). Rules are immutable SHA-256-hashed versions. Each decision stores the rule version, its inputs and `sha256(inputs)`, and `reproduce()` re-runs it.
+
+**Verifiable credentials** (`src/credentials.js`). The process is:
+1. Canonicalise the credential with JCS.
+2. Compute `SHA-256(proofConfig) ‖ SHA-256(credential)`.
+3. Sign with the college's Ed25519 key, and encode the proof value as `z`+base58btc.
+
+Tampering with any field breaks verification.
+
+**Hierarchical roles** (`src/routes/org.js`). A HOD's routes filter by `dept_branch` on the server. University routes compute only aggregates across the university's tenants.
+
+**Graceful degradation**:
+- Neo4j connects in the background, reads are hedged against a latency budget, and connection loss drops to SQL with an automatic reconnect.
+- The outbox retries until n8n acknowledges a message.
+- Every AI agent has a local fallback.
 
 ---
 
 ## Getting started
 
-**Requirements:** Node.js 18 or later.
+**Requirements:** Node.js ≥ 22.5. Docker is optional, for Neo4j and n8n.
 
 ```bash
-git clone https://github.com/daanialmirza5/skyline-ai-career-platform.git
-cd skyline-ai-career-platform
 npm install
-cp .env.example .env        # optional: add ANTHROPIC_API_KEY for live Claude
-npm start                   # → http://localhost:3000
+cp .env.example .env          # all settings optional
+docker compose up -d          # optional: Neo4j (7474/7687) + n8n (5678)
+npm start                     # → http://localhost:3100  (seeds demo data on first run)
 ```
 
-Without a key, the app runs end to end on the built-in local engine.
+### Demo accounts (password `Skyline@2026`)
 
-| Script | What it does |
+| Role | Email |
 |---|---|
-| `npm start` | Starts the Express server on `PORT` (default 3000) |
-| `npm run dev` | Same, restarting on file changes |
-| `npm run build:artifact` | Builds `dist/artifact/index.html`, a single self-contained page for claude.ai |
+| Student (Horizon) | `rahul.sharma@students.hit.example` |
+| T&P officer (Horizon) | `tpo@hit.example` |
+| Head of department, CSE (Horizon) | `hod.cse@hit.example` |
+| Recruiter, approved (Kestrel Systems) | `talent@kestrelsystems.example` |
+| University admin | `registrar@metrotech.example` |
+| Student / officer / HOD (Meridian) | `sneha.patil@students.mce.example` · `tpo@mce.example` · `hod.aiml@mce.example` |
 
-| Environment variable | Required | Purpose |
-|---|---|---|
-| `ANTHROPIC_API_KEY` | No | Enables live Claude. Without it, the local engine answers. |
-| `CLAUDE_MODEL` | No | Overrides the model (default `claude-opus-5-5`) |
-| `PORT` | No | Server port (default `3000`) |
+New students can also **join their college** with a join code (`HIT-2027` or `MCE-2027` in the demo).
+
+### Optional integrations
+
+| Variable | Effect |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude runs the agents, with structured outputs |
+| `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` | Neo4j knowledge graph (use `bolt://127.0.0.1:7687` on Windows) |
+| `N8N_WEBHOOK_URL`, `N8N_SHARED_SECRET` | Outbox delivery through n8n; n8n posts replies and inbox emails back |
+| `GITHUB_TOKEN` | GitHub API limit rises from 60 to 5,000 requests per hour |
+| `PUBLIC_URL` | Base URL used in credential issuer IDs |
+
+**n8n setup.** Run `docker compose up -d`, then import and publish the workflows in [`n8n/workflows/`](n8n/workflows). Run the CLI with the n8n container stopped:
+
+```bash
+docker compose stop n8n
+docker compose run --rm --no-deps --entrypoint n8n n8n import:workflow --separate --input=/workflows
+docker compose run --rm --no-deps --entrypoint n8n n8n publish:workflow --id=skyCampusOutbox01
+docker compose run --rm --no-deps --entrypoint n8n n8n publish:workflow --id=skyCampusInbox002
+docker compose run --rm --no-deps --entrypoint n8n n8n publish:workflow --id=skyCampusReply003
+docker compose up -d n8n
+# .env → N8N_WEBHOOK_URL=http://127.0.0.1:5678/webhook/skyline-outbox
+```
 
 ---
 
-## Deployment
+## Deploy
 
-- **Vercel:** `vercel deploy --prod`. Express is auto-detected and `public/` is served from the CDN. Add `ANTHROPIC_API_KEY` under *Project → Settings → Environment Variables* and redeploy to switch on live Claude.
-- **Render / Railway:** create a web service with build command `npm install`, start command `npm start` and the `ANTHROPIC_API_KEY` environment variable.
-- **claude.ai artifact:** `npm run build:artifact`, then publish `dist/artifact/index.html`.
+The repository ships a production `Dockerfile` (Node 22, non-root user, health check) and a Render Blueprint (`render.yaml`).
 
-Continuous integration runs on every push: dependency install, a syntax check of every module, the artifact build and a server smoke test.
+**Render (free tier):**
+
+1. Push this repository to GitHub.
+2. In Render, choose **New → Blueprint** and select the repository.
+3. Render builds the image, generates `SESSION_SECRET` and `N8N_SHARED_SECRET`, and serves the app at `https://skyline-campus.onrender.com` (or a similar URL).
+
+On first start with an empty database the app seeds demo data for two colleges, so every demo account works straight away. The free plan has no persistent disk, so data resets on each redeploy or restart. Attach a Render disk at `/app/data` to keep data.
+
+**Any Docker host:**
+
+```bash
+docker build -t skyline-campus .
+docker run -d -p 3100:3100 -e SESSION_SECRET=<long-random-string> -e TRUST_PROXY=1 skyline-campus
+```
+
+Optional settings: `ANTHROPIC_API_KEY` switches the agents to Claude. `NEO4J_URI`, `NEO4J_USER` and `NEO4J_PASSWORD` connect a Neo4j instance such as AuraDB Free. `N8N_WEBHOOK_URL` sends outreach email through n8n.
+
+In production (`NODE_ENV=production`) session cookies are marked `Secure`, and `TRUST_PROXY=1` makes rate limits use the real client IP behind the host's proxy.
+
+---
+
+## Testing
+
+```bash
+npm test          # 12 unit tests: state machine, aptitude uniqueness, rules, fairness, audit tampering,
+                  # email parser, Prove-it, GitHub analysis, sandbox escapes, credentials, passwords, isolation
+npm run test:api  # 59 end-to-end API checks: auth, sign-up, every role, credentials, reports, question banks,
+                  # recruiter feedback, HOD/university scoping and cross-tenant leak tests
+```
 
 ---
 
 ## Project structure
 
 ```
-├── server.js                    Express app (local server + Vercel entrypoint)
-├── lib/
-│   ├── claude.js                Claude API calls: structured outputs, streaming, refusal fallback
-│   └── handlers.js              HTTP handlers, rate limiting, error mapping
-├── scripts/
-│   └── build-artifact.mjs       Single-file build for claude.ai
-├── public/
-│   ├── index.html
-│   ├── css/style.css
-│   └── js/
-│       ├── data.js              Knowledge graph: 29 skills, 11 roles, 33 projects, 58 quiz Qs, interview bank
-│       ├── engine.js            Matching, gap analysis, planner, adaptivity, grading
-│       ├── extras.js            Job match, resume review, compare, week planner, achievements, exports
-│       ├── prompts.js           Shared AI prompts + JSON schemas (server and browser)
-│       ├── ai.js                AI client: Claude API / claude.ai viewer / local engine
-│       ├── scenes.js            three.js: hero city, career orbit, skill skyline
-│       ├── share.js             Shareable Skyline card (canvas)
-│       ├── store.js, ui.js, app.js
-│       └── views/               home · onboard · discover · assess · skyline · roadmap
-│                                projects · progress · interview · opportunities
-├── docs/
-│   ├── screenshots/             Product screenshots used in this README
-│   └── DEMO_SCRIPT.md           Timed walkthrough for the demo video
-└── .github/workflows/ci.yml     Build check
+├── server.js                  Express app: auth, public credential endpoints, n8n webhooks, routers
+├── src/
+│   ├── db.js                  SQLite schema (tenant_id everywhere) + additive migrations
+│   ├── auth.js                scrypt passwords, HMAC sessions, rate limits, role guards
+│   ├── skills.js              Evidence-gated skill state machine + readiness
+│   ├── evidence.js            GitHub / LeetCode ingestion (read-only)
+│   ├── proveit.js             Prove-it integrity check
+│   ├── aptitude.js            Seeded aptitude generators (+ college questions)
+│   ├── coding.js              Problems, validation, sandboxed grader   (sandbox-runner.mjs)
+│   ├── mockdrive.js           Mock drive, report, learning path, skill checks
+│   ├── eligibility.js         Versioned rules, reproducible decisions
+│   ├── agents.js              Skill-gap profiler, predictor, scheduler, shortlist, target companies
+│   ├── approvals.js           Human-in-the-loop queue + executors
+│   ├── credentials.js         Open Badges 3.0 / W3C VC issuing + verification (Ed25519)
+│   ├── fairness.js            Four-fifths impact ratios
+│   ├── audit.js               Hash-chained audit + DPDP access log
+│   ├── graph.js               Neo4j sync, Cypher queries, hedged reads, reconnect
+│   ├── outbox.js              Transactional outbox → n8n
+│   ├── ai.js                  Claude structured outputs + local fallback
+│   ├── seed.js                Deterministic demo data (fictional)
+│   └── routes/                student · officer · recruiter · org (HOD, university)
+├── public/                    SPA: views, three.js scenes, calm design system (css/app.css)
+├── n8n/workflows/             Outbox delivery · recruiter inbox · reply tracker
+├── tests/                     unit.test.mjs · api.smoke.mjs
+└── docker-compose.yml         Neo4j + n8n
 ```
 
 ---
 
-## Tools, APIs and services
+## Privacy, security and fairness
 
-| Tool | Use |
-|---|---|
-| **Anthropic Claude API** (`claude-opus-5-5`, via `@anthropic-ai/sdk`) | All AI features: structured outputs, streaming, refusal fallback |
-| **claude.ai artifact runtime** (`sample`, `downloads`) | Live-AI build hosted on claude.ai |
-| **three.js** r160 (jsDelivr CDN; bundled for the artifact build) | 3D scenes |
-| **Express**, **dotenv**, **esbuild** | Server and single-file build |
-| **Vercel** | Hosting |
-| **GitHub Actions** | Continuous integration |
-| **Google Fonts**: Instrument Serif, Geist, Geist Mono | Typography |
-| **Claude Code** (AI coding assistant) | Used during development |
-
-Learning resources and job boards link to external free sites. Salary bands are **indicative entry-level ranges for India** and are labelled that way in the app.
-
-## Privacy
-
-The profile and progress stay in the student's browser. Only the details needed for a request are sent to Claude, and the API key never reaches the browser.
+- **DPDP Act 2023:**
+  - Explicit, revocable consent and purpose-limited processing.
+  - A stated retention policy, data export and **right to erasure**.
+  - An access log showing every officer, HOD and recruiter view.
+  - Nobody is labelled "at-risk" without human review.
+- **Authentication:**
+  - scrypt-hashed passwords and HttpOnly SameSite session cookies.
+  - Login, API and code-run rate limits.
+  - College join codes for sign-up.
+- **Tenant isolation:** the tenant comes from the signed session, and every query filters on it. HOD routes add a branch filter, and university routes return aggregates only. Leak tests cover all of these.
+- **Least privilege:** GitHub access is read-only. Recruiters see only verified or evidence-linked skills of students who opted in.
+- **Explainability:** every score, decision and agent proposal carries evidence, contributing factors and confidence.
 
 ---
 
@@ -330,8 +400,8 @@ The profile and progress stay in the student's browser. Only the details needed 
 
 **Daanial Baig** · [@daanialmirza5](https://github.com/daanialmirza5)
 
-Designed and built for the UnsaidTalks *AI-Powered Career Development Platform* hackathon.
+Built for Quasar 5.0 (VPPCOE & VA, Mumbai), Problem Statement 03 (EdTech). All colleges, students and companies in the demo data are fictional.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE)

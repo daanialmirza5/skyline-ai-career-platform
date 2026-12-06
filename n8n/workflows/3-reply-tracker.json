@@ -1,0 +1,46 @@
+{
+  "id": "skyCampusReply003",
+  "name": "Skyline Campus · Recruiter reply tracker",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "d3f1a7d0-0000-4000-8000-000000000001",
+      "name": "Reply received (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "5d6f0b7e-6a7a-4d55-9b0e-0b4c7e1a0003",
+      "parameters": { "httpMethod": "POST", "path": "skyline-reply", "responseMode": "responseNode", "options": {} }
+    },
+    {
+      "id": "d3f1a7d0-0000-4000-8000-000000000002",
+      "name": "Post reply to Skyline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SKYLINE_APP_URL }}/api/hooks/n8n/reply",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-Skyline-Secret", "value": "={{ $env.SKYLINE_SHARED_SECRET }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tenant: $json.body.tenant, outboxId: $json.body.outboxId, from: $json.body.from, text: $json.body.text }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "d3f1a7d0-0000-4000-8000-000000000003",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [480, 0],
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify($json) }}", "options": {} }
+    }
+  ],
+  "connections": {
+    "Reply received (webhook)": { "main": [[{ "node": "Post reply to Skyline", "type": "main", "index": 0 }]] },
+    "Post reply to Skyline": { "main": [[{ "node": "Respond", "type": "main", "index": 0 }]] }
+  }
+}
