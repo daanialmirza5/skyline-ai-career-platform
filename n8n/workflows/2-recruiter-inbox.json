@@ -17,11 +17,17 @@
     {
       "id": "c2f1a7d0-0000-4000-8000-000000000002",
       "name": "Map email",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
       "position": [240, -120],
       "parameters": {
-        "jsCode": "return $input.all().map((i) => ({ json: { body: { tenant: 't_horizon', text: `From: ${i.json.from}\\nSubject: ${i.json.subject}\\n\\n${i.json.textPlain || i.json.text || ''}` } } }));"
+        "assignments": {
+          "assignments": [
+            { "id": "b0000000-0000-4000-8000-000000000001", "name": "body.tenant", "value": "t_horizon", "type": "string" },
+            { "id": "b0000000-0000-4000-8000-000000000002", "name": "body.text", "value": "=From: {{ $json.from }}\nSubject: {{ $json.subject }}\n\n{{ $json.textPlain || $json.text || '' }}", "type": "string" }
+          ]
+        },
+        "options": { "dotNotation": true }
       }
     },
     {

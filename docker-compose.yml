@@ -15,6 +15,7 @@ services:
   n8n:
     image: n8nio/n8n:latest
     container_name: skyline-n8n
+    cpus: 1.0              # keep n8n's background scheduler from starving Neo4j on small machines
     ports: ["5678:5678"]
     environment:
       GENERIC_TIMEZONE: Asia/Kolkata

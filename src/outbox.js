@@ -18,7 +18,7 @@ async function deliver(m) {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Skyline-Secret': process.env.N8N_SHARED_SECRET || '' },
     body: JSON.stringify({ outboxId: m.id, tenant: m.tenant_id, kind: m.kind, to: m.to_email, name: m.to_name, subject: m.subject, body: m.body, ref: m.ref,
       replyHook: `${process.env.PUBLIC_URL || 'http://localhost:3100'}/api/hooks/n8n/reply` }),
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(Number(process.env.N8N_TIMEOUT_MS || 30000)),
   });
   if (!r.ok) throw new Error(`n8n webhook returned ${r.status}`);
   return { provider: 'n8n', response: await r.json().catch(() => ({})) };
@@ -29,17 +29,18 @@ export async function tick() {
   if (busy) return;
   busy = true;
   try {
-    const batch = all("SELECT * FROM outbox WHERE status IN ('queued','retry') AND attempts < 5 ORDER BY created_at LIMIT 25");
-    for (const m of batch) {
+    const batch = all("SELECT * FROM outbox WHERE status IN ('queued','retry') AND attempts < 8 ORDER BY created_at LIMIT 24");
+    const one = async (m) => {
       try {
         const res = await deliver(m);
         run("UPDATE outbox SET status = 'sent', provider = ?, sent_at = ?, attempts = attempts + 1, error = NULL WHERE id = ?", res.provider, now(), m.id);
         status.delivered++;
       } catch (e) {
         status.lastError = e.message;
-        run("UPDATE outbox SET status = ?, attempts = attempts + 1, error = ? WHERE id = ?", m.attempts >= 4 ? 'failed' : 'retry', e.message, m.id);
+        run("UPDATE outbox SET status = ?, attempts = attempts + 1, error = ? WHERE id = ?", m.attempts >= 7 ? 'failed' : 'retry', e.message, m.id);
       }
-    }
+    };
+    for (let i = 0; i < batch.length; i += 4) await Promise.all(batch.slice(i, i + 4).map(one)); // 4 deliveries in parallel
   } finally { busy = false; }
 }
 
