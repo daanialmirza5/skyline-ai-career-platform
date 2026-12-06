@@ -24,10 +24,15 @@ export function skillsInText(text) {
   const t = ` ${String(text).toLowerCase().replace(/[\n\r]/g, ' ')} `;
   return Object.entries(SYN).filter(([, words]) => words.some((w) => t.includes(w))).map(([k]) => k);
 }
+const TITLE_ROLE = [
+  [/data analyst|business analyst|\banalyst\b/, 'data_analyst'], [/data scien/, 'data_sci'], [/machine learning|ml engineer|ai engineer|\bai\/ml\b|\bml\b/, 'ai_ml'],
+  [/full ?stack/, 'fullstack'], [/front ?end|ui developer|web developer/, 'frontend'], [/back ?end|api developer/, 'backend'], [/devops|cloud|\bsre\b|site reliability/, 'devops'],
+  [/security|cyber|soc analyst/, 'cyber'], [/android|ios|mobile|flutter/, 'mobile'], [/ui\/ux|\bux\b|product designer/, 'uiux'], [/software|\bsde\b|developer|engineer|programmer|trainee/, 'sde'],
+];
 export function guessRole(skills, title = '') {
   const t = title.toLowerCase();
-  const byTitle = ROLES.find((r) => t.includes(r.name.toLowerCase().split(' ')[0].toLowerCase()) || (r.id === 'sde' && /software|sde|developer|engineer/.test(t)) || (r.id === 'data_analyst' && /analyst/.test(t)));
-  if (byTitle) return byTitle.id;
+  const byTitle = TITLE_ROLE.find(([re]) => re.test(t));
+  if (byTitle) return byTitle[1];
   let best = 'sde', score = -1;
   for (const r of ROLES) { const s = r.reqs.filter((q) => skills.includes(q.skill)).reduce((a, q) => a + q.w, 0); if (s > score) { score = s; best = r.id; } }
   return best;
@@ -145,10 +150,15 @@ const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', '
 export function parseDriveEmailLocal(text) {
   const t = String(text);
   const lower = t.toLowerCase();
-  const company = (t.match(/^\s*from:\s*.*?(?:@([a-z0-9-]+)\.)/im)?.[1]?.replace(/^\w/, (c) => c.toUpperCase()))
-    || t.match(/(?:regards|thanks|sincerely),?\s*\n(?:.*\n)?\s*(?:.*?(?:team|hr|talent acquisition),?\s*)?([A-Z][A-Za-z0-9&.\- ]{2,40}?)\s*$/m)?.[1]?.trim()
-    || t.match(/\b(?:at|from)\s+([A-Z][A-Za-z0-9&.\-]+(?:\s+[A-Z][A-Za-z0-9&.\-]+){0,3})/)?.[1] || 'Unknown company';
-  const title = t.match(/(?:role|position|profile|hiring for)\s*[:\-–]?\s*([A-Za-z /&+.()-]{3,60}?)(?:\n|,|\.|\s+with|\s+for)/i)?.[1]?.trim() || null;
+  // company: "We at X" phrase → signature's last line → sender's email domain
+  const phrase = t.match(/\b(?:we at|here at|team at|on behalf of)\s+([A-Z][A-Za-z0-9&.\-]*(?:\s+[A-Z][A-Za-z0-9&.\-]*){0,3})/)?.[1];
+  const lines = t.split('\n').map((l) => l.trim()).filter(Boolean);
+  const sigIdx = lines.findIndex((l) => /^(regards|thanks|thank you|sincerely|best|warm regards)\b/i.test(l));
+  const sigLine = sigIdx >= 0 ? lines.at(-1) : null;
+  const sig = sigLine && sigLine !== lines[sigIdx] ? sigLine.split(',').pop().trim() : null;
+  const domain = t.match(/^\s*from:\s*.*?@([a-z0-9-]+)\./im)?.[1]?.replace(/^\w/, (c) => c.toUpperCase());
+  const company = phrase || (sig && /^[A-Z][\w&.\- ]{1,40}$/.test(sig) && !/^(hr|team|talent acquisition)$/i.test(sig) ? sig : null) || domain || 'Unknown company';
+  const title = t.match(/(?:role|position|profile|hiring for|hiring an?|hiring)\s*[:\-–]?\s*(?:the\s+)?([A-Za-z /&+.()-]{3,60}?)(?:\n|,|\.|\s+with|\s+for|\s+on|\s+at)/i)?.[1]?.trim() || null;
   const ctc = Number(t.match(/(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?|l\.p\.a)/i)?.[1]) || null;
   const cgpa = Number(t.match(/(?:cgpa|cpi|gpa)[^\d]{0,25}(\d(?:\.\d+)?)/i)?.[1] || t.match(/(\d(?:\.\d+)?)\s*(?:cgpa|cpi)/i)?.[1]) || null;
   const noBacklogs = /no (?:active |live |current )?backlogs?|zero backlogs?/i.test(t);
@@ -232,6 +242,39 @@ export function shortlistCandidates(tenantId, drive, { threshold = 20, share = 0
   const k = Math.ceil(ranked.length * share);
   ranked.forEach((c, i) => { c.propose = i < k && c.match >= threshold; });
   return ranked;
+}
+
+/* =============== Target companies + per-company skill gap =============== */
+export function targetCompanies(tenantId, student, limit = 8) {
+  const st = states(tenantId, student.id);
+  const credit = (sk) => { const s = st[sk]; return !s ? 0 : s.state === 'verified' ? 1 : s.state === 'evidence_linked' ? 0.5 : s.state === 'observed' ? 0.25 : 0; };
+  const target = ROLE_MAP[student.target_role];
+  const companies = {};
+  const add = (name, skills, src, extra = {}) => {
+    const c = (companies[name] ||= { company: name, demand: {}, roles: new Set(), sources: new Set(), drive: null });
+    skills.forEach((k) => { c.demand[k] = (c.demand[k] || 0) + 1; });
+    c.sources.add(src);
+    if (extra.role) c.roles.add(extra.role);
+    if (extra.drive) c.drive = extra.drive;
+  };
+  all('SELECT company, role_id, skills FROM jds WHERE (tenant_id IS NULL OR tenant_id = ?) AND julianday(\'now\') - julianday(posted_at) <= 180', tenantId)
+    .forEach((j) => add(j.company, J(j.skills, []), 'job posts', { role: j.role_id }));
+  all("SELECT id, company, role_id, date, ctc FROM drives WHERE tenant_id = ? AND status = 'scheduled'", tenantId)
+    .forEach((d) => add(d.company, ROLE_MAP[d.role_id]?.reqs.map((r) => r.skill) || [], 'campus drive', { role: d.role_id, drive: { id: d.id, date: d.date, ctc: d.ctc, role: ROLE_MAP[d.role_id]?.name } }));
+  const rows = Object.values(companies).map((c) => {
+    const total = Object.values(c.demand).reduce((s, n) => s + n, 0) || 1;
+    const top = Object.entries(c.demand).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const topTotal = top.reduce((s, [, n]) => s + n, 0) || 1;
+    const match = Math.round((top.reduce((s, [k, n]) => s + credit(k) * n, 0) / topTotal) * 100);
+    const roleFit = [...c.roles].some((r) => r === student.target_role) ? 1 : 0;
+    return {
+      company: c.company, match, roleFit: !!roleFit, roles: [...c.roles].map((r) => ROLE_MAP[r]?.name).filter(Boolean).slice(0, 3), sources: [...c.sources], drive: c.drive,
+      have: top.filter(([k]) => credit(k) >= 1).map(([k]) => SKILL_MAP[k]?.name),
+      gap: top.filter(([k]) => credit(k) < 1).slice(0, 5).map(([k, n]) => ({ skill: k, name: SKILL_MAP[k]?.name, state: st[k]?.state || 'none', share: Math.round((n / total) * 100) })),
+      score: match + roleFit * 15 + (c.drive ? 5 : 0),
+    };
+  }).sort((a, b) => b.score - a.score).slice(0, limit);
+  return { target: target?.name, companies: rows };
 }
 
 /* =============== 5. Interview question generator =============== */
