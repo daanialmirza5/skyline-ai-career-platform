@@ -27,7 +27,7 @@ export const GENERATORS = {
   average: (R) => { const n = R.pick([4, 5, 6, 8]); const m = R.pick([20, 25, 30, 40, 45]); const x = m + n + 1; const ans = (n * m + x) / (n + 1); return { q: `The average of ${n} numbers is ${m}. If ${x} is added, what is the new average?`, ...options(R, ans, [1, -1, 2, (v) => (m + x) / 2]), explain: `(${n}×${m} + ${x}) / ${n + 1} = ${fmt(ans)}` }; },
   ages: (R) => { const b = R.int(8, 16); const k = R.pick([2, 3]); const a = b * k; return { q: `A father is ${k} times as old as his son. The sum of their ages is ${a + b}. How old is the son?`, ...options(R, b, [2, -2, 4, (x) => a]), explain: `${k}x + x = ${a + b} → x = ${b}` }; },
   series: (R) => { const kind = R.pick(['ap', 'gp', 'sq']); let seq, ans, why; if (kind === 'ap') { const s = R.int(3, 12), d = R.int(3, 9); seq = [0, 1, 2, 3, 4].map((i) => s + i * d); ans = s + 5 * d; why = `+${d} each time`; } else if (kind === 'gp') { const s = R.int(2, 4), r = R.pick([2, 3]); seq = [0, 1, 2, 3, 4].map((i) => s * r ** i); ans = s * r ** 5; why = `×${r} each time`; } else { const s = R.int(2, 6); seq = [0, 1, 2, 3, 4].map((i) => (s + i) ** 2); ans = (s + 5) ** 2; why = 'consecutive squares'; } return { q: `Find the next number: ${seq.join(', ')}, ?`, ...options(R, ans, [1, -1, (x) => x + seq[1] - seq[0], 2, -3]), explain: why }; },
-  probability: (R) => { const s = R.int(4, 10); const fav = 6 - Math.abs(7 - s); const g = gcd(fav, 36); const ans = `${fav / g}/${36 / g}`; const wrong = [[fav + 1, 36], [fav, 30], [Math.max(1, fav - 1), 36], [1, 6]].map(([n, d]) => { const gg = gcd(n, d); return `${n / gg}/${d / gg}`; }); const opts = R.shuffle([...new Set([ans, ...wrong])].slice(0, 4)); return { q: `Two fair dice are rolled. What is the probability that the sum is ${s}?`, options: opts, a: opts.indexOf(ans), explain: `${fav} favourable outcomes out of 36 = ${ans}` }; },
+  probability: (R) => { const s = R.int(4, 10); const fav = 6 - Math.abs(7 - s); const g = gcd(fav, 36); const ans = `${fav / g}/${36 / g}`; const frac = ([n, d]) => { const gg = gcd(n, d); return `${n / gg}/${d / gg}`; }; const pool = [[fav + 1, 36], [fav, 30], [Math.max(1, fav - 1), 36], [1, 6], [fav + 2, 36], [fav, 18], [1, 12], [5, 36]].map(frac); const set = [ans]; for (const w of pool) { if (set.length >= 4) break; if (!set.includes(w)) set.push(w); } const opts = R.shuffle(set); return { q: `Two fair dice are rolled. What is the probability that the sum is ${s}?`, options: opts, a: opts.indexOf(ans), explain: `${fav} favourable outcomes out of 36 = ${ans}` }; },
   combinatorics: (R) => { const n = R.int(6, 9); const r = R.pick([2, 3]); const ans = nCr(n, r); return { q: `In how many ways can a committee of ${r} be chosen from ${n} people?`, ...options(R, ans, [(x) => x * fact(r), (x) => n * r, 5, -5]), explain: `C(${n},${r}) = ${ans}` }; },
   clock: (R) => { const h = R.int(1, 11); const m = R.pick([10, 20, 30, 40, 50]); let ang = Math.abs(30 * h - 5.5 * m); if (ang > 180) ang = 360 - ang; return { q: `What is the angle between the hour and minute hands at ${h}:${String(m).padStart(2, '0')}?`, ...options(R, ang, [5, -5, 10, (x) => Math.abs(30 * h - 6 * m) % 180, 15], '°'), explain: `|30×${h} − 5.5×${m}| = ${fmt(ang)}°` }; },
   boats: (R) => { const b = R.pick([8, 10, 12, 15]); const s = R.pick([2, 3, 4]); return { q: `A boat goes ${b + s} km/h downstream and ${b - s} km/h upstream. What is its speed in still water (km/h)?`, ...options(R, b, [s, -s, 1, (x) => b + s]), explain: `(down + up)/2 = ${b}` }; },
@@ -39,13 +39,19 @@ export const TOPIC_LABEL = {
 };
 
 /** 30 questions: every topic twice, shuffled; unique per seed. Returns { questions (no answers), key }. */
-export function aptitudePaper(seed, n = 30) {
+export function aptitudePaper(seed, { n = 30, disabled = [], custom = [] } = {}) {
   const R = rng(`apt:${seed}`);
-  const topics = Object.keys(GENERATORS);
-  const plan = R.shuffle([...topics, ...topics]).slice(0, n);
-  const qs = plan.map((t, i) => ({ id: `a${i + 1}`, topic: t, ...GENERATORS[t](R) }));
+  let topics = Object.keys(GENERATORS).filter((t) => !disabled.includes(t));
+  if (topics.length < 5) topics = Object.keys(GENERATORS); // never let a paper collapse to a handful of topics
+  const own = R.shuffle(custom).slice(0, Math.min(6, custom.length));
+  const generated = n - own.length;
+  const plan = [];
+  while (plan.length < generated) plan.push(...R.shuffle(topics));
+  const gen = plan.slice(0, generated).map((t) => ({ topic: t, ...GENERATORS[t](R) }));
+  const mine = own.map((c) => ({ topic: c.topic || 'custom', q: c.q, options: c.options, a: c.answer, explain: c.explain || 'Officer-provided question' }));
+  const qs = R.shuffle([...gen, ...mine]).map((x, i) => ({ id: `a${i + 1}`, ...x }));
   return {
-    questions: qs.map(({ id, topic, q, options: o }) => ({ id, topic, topicLabel: TOPIC_LABEL[topic], q, options: o })),
+    questions: qs.map(({ id, topic, q, options: o }) => ({ id, topic, topicLabel: TOPIC_LABEL[topic] || 'College question bank', q, options: o })),
     key: Object.fromEntries(qs.map((x) => [x.id, { a: x.a, topic: x.topic, explain: x.explain }])),
   };
 }

@@ -2,7 +2,13 @@
 import { get, all, run, insert, J, S } from './db.js';
 import { uid, now, round, rng, bad, notFound, clamp } from './util.js';
 import { aptitudePaper, TOPIC_LABEL } from './aptitude.js';
-import { machinePaper, gradeProblem, PROBLEM_MAP } from './coding.js';
+import { machinePaper, gradeProblem, gradeWithTests, PROBLEM_MAP } from './coding.js';
+
+/** The college's own active machine-test problems. */
+export const customProblems = (tenantId) => all("SELECT * FROM coding_custom WHERE tenant_id = ? AND status = 'active'", tenantId).map((c) => {
+  const spec = J(c.tests, {});
+  return { id: c.id, title: c.title, level: c.level, pattern: c.pattern, statement: c.statement, signature: spec.signature, fn: 'solve', tests: spec.cases || [] };
+});
 import { addEvidence, recompute, readiness, states } from './skills.js';
 import { structured, withFallback, obj, str, int, arr } from './ai.js';
 import { INTERVIEW, BEHAVIORAL, ROLE_MAP, SKILL_MAP, QUIZ, PROJECTS } from '../public/js/data.js';
@@ -51,14 +57,17 @@ export function start(tenantId, userId, roleId) {
   if (!ROLE_MAP[roleId]) throw bad('Pick a valid target role.');
   const prior = get('SELECT COUNT(*) AS n FROM mock_attempts WHERE tenant_id = ? AND user_id = ?', tenantId, userId).n;
   const seed = `${tenantId}:${userId}:${prior + 1}`;
-  const apt = aptitudePaper(seed);
-  const machine = machinePaper(seed);
+  const cfg = J(get('SELECT config FROM tenants WHERE id = ?', tenantId)?.config, {});
+  const customApt = all("SELECT * FROM aptitude_custom WHERE tenant_id = ? AND status = 'active'", tenantId).map((c) => ({ ...c, options: J(c.options, []) }));
+  const apt = aptitudePaper(seed, { disabled: cfg.disabledTopics || [], custom: customApt });
+  const customCode = customProblems(tenantId);
+  const machine = machinePaper(seed, customCode);
   const interview = interviewPaper(tenantId, roleId, seed);
   const id = uid('md_');
   insert('mock_attempts', {
     id, tenant_id: tenantId, user_id: userId, role_id: roleId, seed, stage: 'aptitude',
-    paper: S({ aptitude: apt.questions, machine, interview: interview.map(({ keyPoints, ...q }) => q) }),
-    key: S({ aptitude: apt.key, interview: Object.fromEntries(interview.map((q) => [q.id, { keyPoints: q.keyPoints, focus: q.focus, q: q.q }])) }),
+    paper: S({ aptitude: apt.questions, machine: machine.paper, interview: interview.map(({ keyPoints, ...q }) => q) }),
+    key: S({ aptitude: apt.key, machine: machine.key, interview: Object.fromEntries(interview.map((q) => [q.id, { keyPoints: q.keyPoints, focus: q.focus, q: q.q }])) }),
     answers: S({}), created_at: now(),
   });
   audit.append(tenantId, { id: userId, role: 'student' }, 'mockdrive.start', id, { role: roleId, attempt: prior + 1 });
@@ -99,7 +108,10 @@ export async function submitMachine(tenantId, userId, id, codes = {}) {
   const a = load(tenantId, userId, id);
   if (a.stage !== 'machine') throw bad('Machine test is not the current round.');
   const graded = [];
-  for (const p of a.paper.machine) graded.push(await gradeProblem(p.id, codes[p.id] || ''));
+  for (const p of a.paper.machine) {
+    const spec = a.key.machine?.[p.id];
+    graded.push(spec ? await gradeWithTests(p.id, spec, codes[p.id] || '') : await gradeProblem(p.id, codes[p.id] || ''));
+  }
   run('UPDATE mock_attempts SET stage = ?, answers = ? WHERE id = ?', 'interview', S({ ...a.answers, machine: codes, machineResult: graded }), id);
   return { stage: 'interview', marks: round(graded.reduce((s, g) => s + g.marks, 0), 1), graded };
 }

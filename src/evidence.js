@@ -11,7 +11,9 @@ const ghHeaders = () => ({
 });
 
 export async function gh(path) {
-  const r = await fetch(GH + path, { headers: ghHeaders(), signal: AbortSignal.timeout(12000) });
+  let r;
+  try { r = await fetch(GH + path, { headers: ghHeaders(), signal: AbortSignal.timeout(20000) }); }
+  catch (e) { throw bad(e.name === 'TimeoutError' ? 'GitHub did not respond in time. Please try again in a moment.' : 'Could not reach GitHub. Check the internet connection and try again.'); }
   if (r.status === 404) throw bad('GitHub user or repository not found.');
   if (r.status === 403 || r.status === 429) {
     const reset = r.headers.get('x-ratelimit-reset');

@@ -25,16 +25,47 @@ export const PROBLEMS = [
 ];
 export const PROBLEM_MAP = Object.fromEntries(PROBLEMS.map((p) => [p.id, p]));
 
-/** One easy + one medium problem, chosen per student seed. */
-export function machinePaper(seed) {
+/** One easy + one medium problem per student seed, from the built-in bank plus the college's own problems. */
+export function machinePaper(seed, custom = []) {
   const R = rng(`code:${seed}`);
-  const easy = R.pick(PROBLEMS.filter((p) => p.level === 'easy'));
-  const med = R.pick(PROBLEMS.filter((p) => p.level === 'medium'));
-  return [easy, med].map((p) => ({
-    id: p.id, title: p.title, level: p.level, pattern: p.pattern, statement: p.statement, signature: p.signature,
-    samples: p.tests.filter((t) => !t.hidden).map((t) => ({ args: t.args, expected: t.expected })), hiddenCount: p.tests.filter((t) => t.hidden).length,
-    starter: `${p.signature} {\n  // write your solution here\n}\n`,
-  }));
+  const pool = [...PROBLEMS, ...custom];
+  const easy = R.pick(pool.filter((p) => p.level === 'easy'));
+  const med = R.pick(pool.filter((p) => p.level !== 'easy' && p.id !== easy.id));
+  const chosen = [easy, med];
+  return {
+    paper: chosen.map((p) => ({
+      id: p.id, title: p.title, level: p.level, pattern: p.pattern, statement: p.statement, signature: p.signature,
+      samples: p.tests.filter((t) => !t.hidden).map((t) => ({ args: t.args, expected: t.expected })), hiddenCount: p.tests.filter((t) => t.hidden).length,
+      starter: `${p.signature} {\n  // write your solution here\n}\n`,
+    })),
+    // snapshot of every test at start time → grading is reproducible even if the bank changes later
+    key: Object.fromEntries(chosen.map((p) => [p.id, { title: p.title, pattern: p.pattern, fn: p.fn || 'solve', tests: p.tests }])),
+  };
+}
+
+/** Validate an officer-authored problem. */
+export function validateProblem(b) {
+  const title = String(b.title || '').trim(), statement = String(b.statement || '').trim();
+  const signature = String(b.signature || '').trim();
+  if (title.length < 3 || statement.length < 20) throw new Error('Add a title and a clear problem statement.');
+  if (!/^function\s+solve\s*\([^)]*\)$/.test(signature)) throw new Error('Signature must look like: function solve(nums, target)');
+  let tests = b.tests;
+  if (typeof tests === 'string') { try { tests = JSON.parse(tests); } catch { throw new Error('Tests must be valid JSON.'); } }
+  if (!Array.isArray(tests) || tests.length < 3) throw new Error('Add at least 3 tests: [{"args":[...],"expected":...,"hidden":false}]');
+  tests = tests.map((t) => { if (!Array.isArray(t.args) || !('expected' in t)) throw new Error('Each test needs "args" (array) and "expected".'); return { args: t.args, expected: t.expected, hidden: !!t.hidden }; });
+  if (!tests.some((t) => !t.hidden) || !tests.some((t) => t.hidden)) throw new Error('Include at least one sample (hidden:false) and one hidden test.');
+  return { title, statement, signature, level: ['easy', 'medium', 'hard'].includes(b.level) ? b.level : 'medium', pattern: String(b.pattern || 'Custom').slice(0, 40), tests };
+}
+
+/** Grade against snapshot tests: 10 marks proportional to tests passed. */
+export async function gradeWithTests(problemId, spec, code) {
+  const run = await runSandboxed(code, spec.fn || 'solve', spec.tests.map((t) => ({ args: t.args, expected: t.expected })));
+  const results = (run.results || []).map((r, i) => ({ ...r, hidden: spec.tests[i]?.hidden }));
+  const passed = results.filter((r) => r.pass).length;
+  return {
+    problemId, title: spec.title, pattern: spec.pattern, passed, total: spec.tests.length, marks: Math.round((passed / spec.tests.length) * 100) / 10,
+    error: run.error || null, timedOut: !!run.timedOut, ms: run.ms, results: results.map((r) => (r.hidden ? { pass: r.pass, hidden: true, ms: r.ms } : r)),
+  };
 }
 
 const RUNNER = join(dirname(fileURLToPath(import.meta.url)), 'sandbox-runner.mjs');
@@ -59,12 +90,5 @@ export function runSandboxed(code, fn, tests, { timeoutMs = 3000 } = {}) {
 /** Grade a submission: 10 marks per problem, proportional to tests passed (samples + hidden). */
 export async function gradeProblem(problemId, code) {
   const p = PROBLEM_MAP[problemId];
-  const run = await runSandboxed(code, p.fn, p.tests.map((t) => ({ args: t.args, expected: t.expected })));
-  const results = (run.results || []).map((r, i) => ({ ...r, hidden: p.tests[i]?.hidden }));
-  const passed = results.filter((r) => r.pass).length;
-  return {
-    problemId, title: p.title, pattern: p.pattern, passed, total: p.tests.length, marks: Math.round((passed / p.tests.length) * 100) / 10,
-    error: run.error || null, timedOut: !!run.timedOut, ms: run.ms,
-    results: results.map((r) => (r.hidden ? { pass: r.pass, hidden: true, ms: r.ms } : r)),
-  };
+  return gradeWithTests(problemId, { title: p.title, pattern: p.pattern, fn: p.fn, tests: p.tests }, code);
 }
