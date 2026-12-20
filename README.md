@@ -6,6 +6,7 @@
 
 **An agentic placement-intelligence platform for colleges. It turns student evidence (repositories, tests, mock drives, mentor reviews) into a verified skill graph, closes skill gaps before hiring season, and runs campus drives with explainable, fair and auditable decisions. Every college is a fully isolated tenant.**
 
+[![CI](https://github.com/daanialmirza5/skyline-ai-career-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/daanialmirza5/skyline-ai-career-platform/actions/workflows/ci.yml)
 ![Node](https://img.shields.io/badge/Node.js-22-3c873a)
 ![Neo4j](https://img.shields.io/badge/Neo4j-5.26-018bff)
 ![n8n](https://img.shields.io/badge/n8n-3.x-ea4b71)
